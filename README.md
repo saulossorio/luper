@@ -15,21 +15,26 @@ The model list for OpenAI comes from `codex debug models`. A request for a model
 
 ## Requirements
 
-- macOS
-- Node.js 20 or later
+- macOS or Windows
+- Node.js 20 or later (https://nodejs.org, LTS version)
 - At least one of the CLIs above, installed and signed in:
   - Claude Code: `npm i -g @anthropic-ai/claude-code`
   - Codex CLI: `npm i -g @openai/codex`
 
+On Windows, run these commands in Command Prompt (`cmd`). PowerShell may block `npm` with an execution policy error.
+
 ## Start
 
-Double-click `start.command`, or run:
+| System | Launcher |
+|---|---|
+| macOS | Double-click `start.command` |
+| Windows | Double-click `start.cmd` |
 
-```
-node server.mjs
-```
+Or run `node server.mjs` and open `http://127.0.0.1:4317`.
 
-The page opens at `http://127.0.0.1:4317`. Closing the Terminal window stops the server. Set `PORT` to use another port.
+The launchers open the page at `http://127.0.0.1:4317`. Closing the terminal window stops the server. Set `PORT` to use another port.
+
+On first run, macOS may block `start.command` (right-click › Open), and Windows SmartScreen may block `start.cmd` (More info › Run anyway).
 
 ## Options
 

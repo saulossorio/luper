@@ -25,15 +25,69 @@ const WORK = fs.mkdtempSync(path.join(os.tmpdir(), 'prompt-loop-'));
 process.on('exit', () => { try { fs.rmSync(WORK, { recursive: true, force: true }); } catch {} });
 for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => process.exit(0));
 
-const ENV = { ...process.env, PATH: [process.env.PATH, '/opt/homebrew/bin', '/usr/local/bin', path.join(os.homedir(), '.local/bin')].filter(Boolean).join(':') };
+const IS_WIN = process.platform === 'win32';
+const EXTRA_PATH = IS_WIN
+  ? [process.env.APPDATA && path.join(process.env.APPDATA, 'npm'), path.join(os.homedir(), '.local', 'bin')]
+  : ['/opt/homebrew/bin', '/usr/local/bin', path.join(os.homedir(), '.local/bin')];
+const PATH_KEY = Object.keys(process.env).find((k) => k.toUpperCase() === 'PATH') || 'PATH';
+const ENV = { ...process.env, [PATH_KEY]: [process.env[PATH_KEY], ...EXTRA_PATH].filter(Boolean).join(path.delimiter) };
+
+// ---------- CLI resolution ----------
+// macOS/Linux: the CLI name is run directly.
+// Windows: npm installs .cmd shims, which Node cannot run without a shell.
+// The real entry point is resolved instead (a native .exe on PATH, or the
+// package's JS file run with this Node), so no shell ever parses arguments.
+const NPM_PKG = { claude: '@anthropic-ai/claude-code', codex: '@openai/codex' };
+const resolved = {};
+
+function spawnRaw(cmd, args) {
+  return new Promise((resolve) => {
+    let out = '';
+    let child;
+    try { child = spawn(cmd, args, { env: ENV, windowsHide: true }); } catch { return resolve(''); }
+    child.stdout.on('data', (d) => { out += d; });
+    child.on('error', () => resolve(''));
+    child.on('close', () => resolve(out));
+  });
+}
+
+async function resolveBin(name) {
+  if (!IS_WIN) return { cmd: name, pre: [] };
+  if (resolved[name]) return resolved[name];
+  const found = (await spawnRaw('where.exe', [name])).split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+  const exe = found.find((p) => /\.exe$/i.test(p));
+  if (exe) return (resolved[name] = { cmd: exe, pre: [] });
+  const roots = new Set();
+  found.filter((p) => /\.(cmd|ps1)$/i.test(p) || !path.extname(p)).forEach((p) => roots.add(path.join(path.dirname(p), 'node_modules')));
+  if (process.env.APPDATA) roots.add(path.join(process.env.APPDATA, 'npm', 'node_modules'));
+  roots.add(path.join(path.dirname(process.execPath), 'node_modules'));
+  for (const root of roots) {
+    try {
+      const dir = path.join(root, NPM_PKG[name]);
+      const pkg = JSON.parse(fs.readFileSync(path.join(dir, 'package.json'), 'utf8'));
+      const rel = typeof pkg.bin === 'string' ? pkg.bin : pkg.bin && pkg.bin[name];
+      if (!rel) continue;
+      const full = path.join(dir, rel);
+      if (!fs.existsSync(full)) continue;
+      return (resolved[name] = /\.exe$/i.test(full) ? { cmd: full, pre: [] } : { cmd: process.execPath, pre: [full] });
+    } catch {}
+  }
+  return null;
+}
 
 // ---------- process helper ----------
-function run(cmd, args, { input = '', signal, timeout = TIMEOUT_MS } = {}) {
+async function run(name, args, opts = {}) {
+  const bin = await resolveBin(name);
+  if (!bin) return { code: -1, out: '', err: `${name} not found`, spawnError: true };
+  return runResolved(bin.cmd, [...bin.pre, ...args], opts);
+}
+
+function runResolved(cmd, args, { input = '', signal, timeout = TIMEOUT_MS } = {}) {
   return new Promise((resolve) => {
     let out = '', err = '', done = false;
     let child;
     try {
-      child = spawn(cmd, args, { cwd: WORK, env: ENV, stdio: ['pipe', 'pipe', 'pipe'] });
+      child = spawn(cmd, args, { cwd: WORK, env: ENV, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true });
     } catch (e) {
       return resolve({ code: -1, out: '', err: String(e.message || e), spawnError: true });
     }
@@ -51,7 +105,7 @@ function run(cmd, args, { input = '', signal, timeout = TIMEOUT_MS } = {}) {
 }
 
 function lastLine(s, re) {
-  const lines = s.split('\n').map((l) => l.trim()).filter(Boolean);
+  const lines = s.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
   for (let i = lines.length - 1; i >= 0; i--) if (!re || re.test(lines[i])) return lines[i];
   return '';
 }
@@ -216,5 +270,10 @@ server.on('error', (e) => {
   process.exit(1);
 });
 server.listen(PORT, HOST, () => {
-  console.log(`Prompt Loop running at http://127.0.0.1:${PORT}  (Ctrl+C to stop)`);
+  const url = `http://127.0.0.1:${PORT}`;
+  console.log(`Prompt Loop running at ${url}  (close this window or press Ctrl+C to stop)`);
+  if (process.env.OPEN_BROWSER === '1') {
+    const [cmd, args] = IS_WIN ? ['explorer.exe', [url]] : process.platform === 'darwin' ? ['open', [url]] : ['xdg-open', [url]];
+    try { spawn(cmd, args, { stdio: 'ignore', detached: true, windowsHide: true }).unref(); } catch {}
+  }
 });
