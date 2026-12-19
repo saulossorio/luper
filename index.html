@@ -37,8 +37,8 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font-bod
 
 .wrap{max-width:1040px;margin:0 auto;padding:28px 16px 56px;display:flex;flex-direction:column;gap:20px}
 header h1{margin:0 0 4px;font-size:26px;font-weight:600;letter-spacing:-.01em}
-header h1 small{font:500 12px var(--font-mono);color:var(--muted);margin-left:8px;letter-spacing:0}
-header p{margin:0;color:var(--muted);max-width:72ch}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header h1 a{font:500 12px var(--font-mono);color:var(--muted);margin-left:8px;letter-spacing:0;text-decoration:none;cursor:text}
 
 .panels{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 @media (max-width:760px){.panels{grid-template-columns:1fr}}
@@ -48,8 +48,6 @@ h2{margin:0;font-size:13px;font-weight:600;text-transform:uppercase;letter-spaci
 .meta{font:500 12px var(--font-mono);color:var(--muted);font-variant-numeric:tabular-nums}
 .card textarea{width:100%;min-height:170px;resize:vertical;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg);color:var(--ink);font:14px/1.5 var(--font-mono)}
 textarea:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.hint{margin:0;font-size:13px;color:var(--muted)}
-.hint a{color:var(--accent)}
 code{font-family:var(--font-mono);background:var(--bg);padding:1px 5px;border-radius:4px;color:var(--ink)}
 
 .access{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
@@ -92,7 +90,6 @@ li[data-s="running"] .chip{color:var(--run)}
 li[data-s="done"] .chip{color:var(--ok)}
 li[data-s="error"] .chip,li[data-s="stopped"] .chip,li[data-s="skipped"] .chip{color:var(--bad)}
 @media (max-width:520px){.row{grid-template-columns:auto 1fr}.chip{grid-column:2}}
-.empty{color:var(--muted);font-size:14px;padding:20px;text-align:center}
 
 dialog{width:min(880px,calc(100% - 32px));max-height:86vh;padding:0;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink)}
 dialog[open]{display:flex;flex-direction:column}
@@ -109,16 +106,18 @@ dialog::backdrop{background:rgba(6,12,18,.55)}
 .src a{color:var(--accent);overflow-wrap:anywhere}
 .sent{font-size:13px;color:var(--muted)}
 .sent summary{cursor:pointer;width:max-content}
-footer{font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 14px}
-footer a{color:var(--muted)}
+#help .dlg-body h3{margin:0 0 4px;font-size:15px}
+#help .dlg-body p,#help .dlg-body ul{margin:0 0 6px;font-size:14px}
+#help .dlg-body ul{padding-left:1.2em}
+#help a{color:var(--accent)}
 .sent pre{margin:6px 0 0;font:12.5px/1.5 var(--font-mono);background:var(--bg);border-radius:6px;padding:8px 10px;white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
 <div class="wrap">
 <header>
-  <h1>Luper <small id="ver"></small></h1>
-  <p>Runs one prompt against each line of a list. Each line is sent as a separate request to the selected model, using the API key entered below. A request contains only the prompt and its own line. The page has no server: requests go from this browser directly to the provider.</p>
+  <h1>Luper <a id="ver" href="https://claude.ai/artifact/6CdEp8Fs8bYxJ44ityHfzN" target="_blank" rel="noopener noreferrer"></a></h1>
+  <button id="helpBtn" class="mini" type="button">Help</button>
 </header>
 
 <section class="card">
@@ -128,14 +127,12 @@ footer a{color:var(--muted)}
     <label class="keyfield" id="keyWrap">API key <input id="key" type="password" autocomplete="off" spellcheck="false"></label>
     <label class="opt" id="rememberWrap"><input type="checkbox" id="remember"> Remember on this device</label>
   </div>
-  <p class="hint" id="keyHint"></p>
 </section>
 
 <section class="panels">
   <div class="card">
     <div class="card-head"><h2>Prompt</h2></div>
     <textarea id="prompt" spellcheck="false">Find the official website of {item}. Reply with the URL only.</textarea>
-    <p class="hint">Optional: <code>{item}</code> is replaced with each line. Without it, the line is appended to the end of the prompt.</p>
   </div>
   <div class="card">
     <div class="card-head"><h2>List</h2><span class="meta" id="listMeta"></span></div>
@@ -181,14 +178,38 @@ Cacau Show</textarea>
       <button id="csv" class="mini" type="button" disabled>Download CSV</button>
     </div>
   </div>
-  <ol id="results"><li class="empty">No results. Each list line produces one row. Select a row to view its full output.</li></ol>
+  <ol id="results" hidden></ol>
 </section>
-<footer>
-  <a id="linkWeb" href="https://saulossorio.github.io/luper/" target="_blank" rel="noopener noreferrer" hidden>Web version</a>
-  <a href="https://github.com/saulossorio/luper" target="_blank" rel="noopener noreferrer">Source</a>
-  <a id="linkClaude" href="https://claude.ai/artifact/6CdEp8Fs8bYxJ44ityHfzN" target="_blank" rel="noopener noreferrer">claude.ai</a>
-</footer>
 </div>
+
+<dialog id="help" aria-labelledby="helpTitle">
+  <div class="dlg-head"><span class="name" id="helpTitle">Help</span></div>
+  <div class="dlg-body">
+    <div><h3>Function</h3>
+      <p>The prompt is sent once per list line, each line as a separate request. A request contains only the prompt and its own line.</p></div>
+    <div><h3>Prompt</h3>
+      <p><code>{item}</code> in the prompt is replaced with the line. Without it, the line is appended after a blank line.</p></div>
+    <div><h3>Access</h3>
+      <p>Requests go from the browser directly to the provider's API. The page has no server. Usage is billed to the key's account.</p>
+      <ul>
+        <li>Anthropic: <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener noreferrer">console.anthropic.com</a></li>
+        <li>OpenAI: <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer">platform.openai.com</a></li>
+        <li>Google Gemini: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com</a></li>
+      </ul>
+      <p>The key is sent only to its provider. Without "Remember on this device", it is discarded when the tab closes; with it, it is stored in this browser's local storage. The model list is read from the provider for that key.</p></div>
+    <div><h3>Options</h3>
+      <ul>
+        <li>Reasoning effort: Anthropic and OpenAI only. Default uses the model's own default.</li>
+        <li>Web search: the model searches the web; sources are listed with each result.</li>
+        <li>Concurrent requests: requests running at the same time.</li>
+      </ul></div>
+    <div><h3>Results</h3>
+      <p>One row per line. A row opens the full output, its sources and the prompt sent. Copy table gives tab-separated text for spreadsheets; Download CSV saves a file. Retry failed sends only the rows that failed or did not run.</p></div>
+    <div><h3>Errors</h3>
+      <p>A rejected key, a usage limit or an unavailable model stops the run. No other model is used in place of the selected one.</p></div>
+  </div>
+  <div class="dlg-foot"><button id="helpClose" class="primary" type="button">Close</button></div>
+</dialog>
 
 <dialog id="dlg" aria-labelledby="dName">
   <div class="dlg-head">
@@ -213,7 +234,7 @@ Cacau Show</textarea>
 <script src="vendor/purify.min.js"></script>
 <script>
 (function(){
-  var VERSION = '2.0.1';
+  var VERSION = '2.1.0';
   var $ = function(id){ return document.getElementById(id); };
   $('ver').textContent = VERSION;
   var running = false, halted = false;
@@ -255,8 +276,7 @@ Cacau Show</textarea>
   var PROVIDERS = {
     anthropic: {
       name: 'Anthropic',
-      keyHint: 'Key from console.anthropic.com › API keys (starts with sk-ant-).',
-      keyUrl: 'https://console.anthropic.com/settings/keys',
+      keyPlaceholder: 'sk-ant-…',
       efforts: ['low', 'medium', 'high', 'xhigh', 'max'],
       web: true,
       headers: function(k){ return { 'x-api-key': k, 'anthropic-version': '2026-10-21', 'anthropic-dangerous-direct-browser-access': 'true', 'content-type': 'application/json' }; },
@@ -288,8 +308,7 @@ Cacau Show</textarea>
     },
     openai: {
       name: 'OpenAI',
-      keyHint: 'Key from platform.openai.com › API keys (starts with sk-).',
-      keyUrl: 'https://platform.openai.com/api-keys',
+      keyPlaceholder: 'sk-…',
       efforts: ['low', 'medium', 'high'],
       web: true,
       headers: function(k){ return { 'authorization': 'Bearer ' + k, 'content-type': 'application/json' }; },
@@ -320,8 +339,7 @@ Cacau Show</textarea>
     },
     google: {
       name: 'Google Gemini',
-      keyHint: 'Key from aistudio.google.com › Get API key.',
-      keyUrl: 'https://aistudio.google.com/apikey',
+      keyPlaceholder: 'AIza…',
       efforts: [],
       web: true,
       headers: function(k){ return { 'x-goog-api-key': k, 'content-type': 'application/json' }; },
@@ -350,7 +368,6 @@ Cacau Show</textarea>
   var CLAUDEAI = {
     name: 'Claude (claude.ai account)',
     noKey: true,
-    keyHint: 'Uses the Claude account signed in on claude.ai. No API key.',
     efforts: ['low', 'medium', 'high'],
     web: false,
     fixed: [
@@ -483,12 +500,7 @@ Cacau Show</textarea>
     var p = prov(), id = pid();
     store('lu:provider', id);
     $('keyWrap').hidden = $('rememberWrap').hidden = !!p.noKey;
-    var hint = $('keyHint'); hint.textContent = p.keyHint + ' ';
-    if (p.keyUrl){
-      var a = el('a', null, 'Get a key'); a.href = p.keyUrl; a.target = '_blank'; a.rel = 'noopener noreferrer';
-      hint.appendChild(a);
-      hint.appendChild(document.createTextNode('. The key is sent only to ' + p.name + '. With "Remember on this device" off, it is kept only until this tab closes.'));
-    }
+    $('key').placeholder = p.keyPlaceholder || '';
     if (!p.noKey){
       var saved = store('lu:key:' + id);
       if (saved && !keys[id]) keys[id] = saved;
@@ -516,7 +528,7 @@ Cacau Show</textarea>
   async function loadModels(){
     var id = pid(), p = prov(), seq = ++loadSeq;
     $('reload').hidden = true;
-    if (!p.noKey && !keys[id]){ models[id] = []; fillModels(); setStatus('Enter a ' + p.name + ' API key.'); return; }
+    if (!p.noKey && !keys[id]){ models[id] = []; fillModels(); setStatus(''); return; }
     if (models[id] && models[id].length){ fillModels(); setStatus(''); return; }
     setStatus('Loading ' + p.name + ' models.');
     try {
@@ -576,6 +588,9 @@ Cacau Show</textarea>
   }
   function closeDialog(){ openRow = null; if ($('dlg').open) $('dlg').close(); }
   $('dClose').addEventListener('click', closeDialog);
+  $('helpBtn').addEventListener('click', function(){ $('help').showModal(); });
+  $('helpClose').addEventListener('click', function(){ $('help').close(); });
+  $('help').addEventListener('click', function(e){ if (e.target === $('help')) $('help').close(); });
   $('dlg').addEventListener('close', function(){ openRow = null; });
   $('dlg').addEventListener('click', function(e){ if (e.target === $('dlg')) closeDialog(); });
   $('dCopy').addEventListener('click', function(){ if (openRow) copyText(openRow.text, $('dCopy')); });
@@ -584,7 +599,7 @@ Cacau Show</textarea>
   // ---------- result list ----------
   function render(names, tpl){
     var list = $('results');
-    list.textContent = '';
+    list.textContent = ''; list.hidden = false;
     rows = names.map(function(name, i){
       var li = el('li');
       var btn = el('button', 'row'); btn.type = 'button';
@@ -719,7 +734,7 @@ Cacau Show</textarea>
 
   // ---------- claude.ai ----------
   if (self.claude && self.claude.use){
-    $('linkClaude').hidden = true; $('linkWeb').hidden = false;
+    $('ver').href = 'https://saulossorio.github.io/luper/';
     self.claude.use('sample').then(async function(s){
       if (!s) return;
       sample = s;
