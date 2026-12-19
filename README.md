@@ -1,51 +1,35 @@
-# Prompt Loop
+# Luper
 
-Local tool that runs one prompt against each line of a list. Each line is sent as a separate request to the selected model; a request contains only the prompt and its own line.
+Web page that runs one prompt against each line of a list. Each line is sent as a separate request to the selected model; a request contains only the prompt and its own line.
 
-Requests go through the AI command-line tools installed on the computer, signed in with the user's subscription. No API keys are used or stored.
+The page is static and has no server. Requests go from the browser directly to the provider's API, using the API key entered on the page.
 
 ## Providers
 
-| Provider | CLI | Sign-in command |
+| Provider | API | Key |
 |---|---|---|
-| Anthropic | Claude Code (`claude`) | `claude auth login` |
-| OpenAI | Codex CLI (`codex`) | `codex login` |
+| Anthropic | Messages API | https://console.anthropic.com/settings/keys |
+| OpenAI | Responses API | https://platform.openai.com/api-keys |
+| Google Gemini | Gemini API | https://aistudio.google.com/apikey |
 
-The model list for OpenAI comes from `codex debug models`. A request for a model that the account cannot use returns an error; no other model is used in its place.
+The model list comes from each provider's models endpoint for the entered key. A request for a model that the key cannot use returns an error; no other model is used in its place.
 
-## Requirements
+When the page is opened as a claude.ai artifact, it also offers the Claude account signed in on claude.ai, with no API key.
 
-- macOS or Windows
-- Node.js 20 or later (https://nodejs.org, LTS version)
-- At least one of the CLIs above, installed and signed in:
-  - Claude Code: `npm i -g @anthropic-ai/claude-code`
-  - Codex CLI: `npm i -g @openai/codex`
+## Keys
 
-On Windows, run these commands in Command Prompt (`cmd`). PowerShell may block `npm` with an execution policy error.
-
-## Start
-
-| System | Launcher |
-|---|---|
-| macOS | Double-click `start.command` |
-| Windows | Double-click `start.cmd` |
-
-Or run `node server.mjs` and open `http://127.0.0.1:4317`.
-
-The launchers open the page at `http://127.0.0.1:4317`. Closing the terminal window stops the server. Set `PORT` to use another port.
-
-On first run, macOS may block `start.command` (right-click › Open), and Windows SmartScreen may block `start.cmd` (More info › Run anyway).
+- The key is sent only to its provider (`connect-src` in the page's Content-Security-Policy allows only the three API hosts).
+- With "Remember on this device" off, the key is kept in memory and is lost when the tab closes. With it on, the key is stored in the browser's `localStorage` for this site.
+- Usage is billed to the key's account.
 
 ## Options
 
 - `{item}` in the prompt is replaced with each line. Without it, the line is appended to the end of the prompt.
-- Reasoning effort: values supported by the selected model.
-- Web search: Claude Code `WebSearch`/`WebFetch` tools; Codex `web_search = "live"`.
-- Concurrent requests: 1 to 3.
+- Reasoning effort: Anthropic `output_config.effort`; OpenAI `reasoning.effort`. Not offered for Gemini.
+- Web search: Anthropic `web_search` tool; OpenAI `web_search` tool; Gemini `google_search` grounding. Sources are listed with each result.
+- Concurrent requests: 1 to 5.
 - Results: one row per line; selecting a row opens the full output. Copy table (tab-separated) and CSV download.
 
-## Security
+## Hosting
 
-- The server listens on `127.0.0.1` only and rejects requests with any other `Host` header.
-- API routes require a token generated at each start and embedded in the served page; other websites cannot call them.
-- The CLIs run in an empty temporary directory. Claude Code runs with no tools except web search when enabled, no user settings and no MCP servers. Codex runs with a read-only sandbox and no saved session.
+Any static host. The page is `index.html` plus `vendor/` (marked 12.0.2, DOMPurify 3.5.0).
