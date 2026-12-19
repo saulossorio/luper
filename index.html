@@ -234,7 +234,7 @@ Cacau Show</textarea>
 <script src="vendor/purify.min.js"></script>
 <script>
 (function(){
-  var VERSION = '2.1.0';
+  var VERSION = '2.1.1';
   var $ = function(id){ return document.getElementById(id); };
   $('ver').textContent = VERSION;
   var running = false, halted = false;
@@ -715,7 +715,14 @@ Cacau Show</textarea>
   $('stop').addEventListener('click', function(){ halted = true; setStatus(STOPPED); live.forEach(function(c){ c.abort(); }); });
   $('retry').addEventListener('click', function(){ start(rows.filter(retryable)); });
   $('copyAll').addEventListener('click', function(){ copyText(toTSV(), $('copyAll')); });
+  var downloads = null;
   $('csv').addEventListener('click', function(){
+    if (downloads){
+      downloads.save({ filename: 'luper.csv', data: toCSV() }).catch(function(e){
+        if (!e || e.code !== 'declined') setStatus('Download failed.', true);
+      });
+      return;
+    }
     var url = URL.createObjectURL(new Blob([toCSV()], { type: 'text/csv;charset=utf-8' }));
     var a = document.createElement('a'); a.href = url; a.download = 'luper.csv';
     document.body.appendChild(a); a.click(); a.remove();
@@ -735,6 +742,7 @@ Cacau Show</textarea>
   // ---------- claude.ai ----------
   if (self.claude && self.claude.use){
     $('ver').href = 'https://saulossorio.github.io/luper/';
+    self.claude.use('downloads').then(function(d){ downloads = d; });
     self.claude.use('sample').then(async function(s){
       if (!s) return;
       sample = s;
