@@ -25,6 +25,11 @@
     color-scheme:dark;
   }
 }
+:root[data-theme="dark"]{
+  --bg:#10171d; --card:#18222b; --ink:#e4ebf0; --muted:#93a4b1; --line:#2a3a47;
+  --accent:#3fb6c0; --accent-ink:#06191c; --run:#e0a84a; --ok:#58c08a; --bad:#ee7a7a;
+  color-scheme:dark;
+}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--font-body)}
@@ -104,6 +109,8 @@ dialog::backdrop{background:rgba(6,12,18,.55)}
 .src a{color:var(--accent);overflow-wrap:anywhere}
 .sent{font-size:13px;color:var(--muted)}
 .sent summary{cursor:pointer;width:max-content}
+footer{font-size:12px;color:var(--muted);display:flex;flex-wrap:wrap;gap:4px 14px}
+footer a{color:var(--muted)}
 .sent pre{margin:6px 0 0;font:12.5px/1.5 var(--font-mono);background:var(--bg);border-radius:6px;padding:8px 10px;white-space:pre-wrap;overflow-wrap:anywhere}
 </style>
 </head>
@@ -176,6 +183,11 @@ Cacau Show</textarea>
   </div>
   <ol id="results"><li class="empty">No results. Each list line produces one row. Select a row to view its full output.</li></ol>
 </section>
+<footer>
+  <a id="linkWeb" href="https://saulossorio.github.io/luper/" target="_blank" rel="noopener noreferrer" hidden>Web version</a>
+  <a href="https://github.com/saulossorio/luper" target="_blank" rel="noopener noreferrer">Source</a>
+  <a id="linkClaude" href="https://claude.ai/artifact/6CdEp8Fs8bYxJ44ityHfzN" target="_blank" rel="noopener noreferrer">claude.ai</a>
+</footer>
 </div>
 
 <dialog id="dlg" aria-labelledby="dName">
@@ -201,7 +213,7 @@ Cacau Show</textarea>
 <script src="vendor/purify.min.js"></script>
 <script>
 (function(){
-  var VERSION = '2.0.0';
+  var VERSION = '2.0.1';
   var $ = function(id){ return document.getElementById(id); };
   $('ver').textContent = VERSION;
   var running = false, halted = false;
@@ -707,6 +719,7 @@ Cacau Show</textarea>
 
   // ---------- claude.ai ----------
   if (self.claude && self.claude.use){
+    $('linkClaude').hidden = true; $('linkWeb').hidden = false;
     self.claude.use('sample').then(async function(s){
       if (!s) return;
       sample = s;
