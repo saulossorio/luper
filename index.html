@@ -234,7 +234,7 @@ Cacau Show</textarea>
 <script src="vendor/purify.min.js"></script>
 <script>
 (function(){
-  var VERSION = '2.1.1';
+  var VERSION = '2.1.2';
   var $ = function(id){ return document.getElementById(id); };
   $('ver').textContent = VERSION;
   var running = false, halted = false;
@@ -378,7 +378,7 @@ Cacau Show</textarea>
     list: async function(){ return this.fixed; },
     run: async function(k, o){
       var m = this.fixed.filter(function(x){ return x.id === o.model; })[0];
-      var opts = { signal: o.signal, model: o.model, modelTier: m ? m.tier : 'default' };
+      var opts = { signal: o.signal, model: o.model, modelTier: m ? m.tier : 'default', cache: false };
       if (o.effort) opts.effort = o.effort;
       if (o.web) opts.webSearch = true;
       try {
