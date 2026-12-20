@@ -16,6 +16,8 @@ If `window.claude.use` exists (opened as a claude.ai artifact), the provider "Cl
 - Never fall back to another model; a model error stops the run.
 - The version number next to the title is a hidden link to the other copy; keep it discreet.
 - No explanatory text on the main screen; explanations go in Help. Labels are short and plain; no marketing copy.
+- Every state change gets a short transition (`--t`, `--ease`); no instant flashes or reloads. Respect prefers-reduced-motion.
+- Check visual changes in WebKit too (the owner uses Safari) and at 390px width.
 - One primary action (Run). Secondary controls (Collapse, Edit, Help, theme) are quiet text, not buttons that look like calls to action.
 - Icons are SVG masks in CSS (`--ic-*` variables, `data:` URIs allowed by `img-src`). No external scripts beyond `vendor/`.
 - Light and dark tokens live on `:root`; the theme switch sets `data-theme` and stores `lu:theme`.

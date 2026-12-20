@@ -37,7 +37,8 @@ When the page is opened as a claude.ai artifact, it also offers the Claude accou
 - Bottom bar, fixed to the window: progress, status, Retry failed, Stop, Run.
 - Results: one row per line with a state icon (queued, running, done, error, stopped). A row opens the full output; Previous/Next or the arrow keys move between rows; sources and the prompt sent are folded under the output.
 - Export: Copy table (tab-separated), Download CSV, Download Excel (.xlsx, written in the page; cells are cut at 32,767 characters).
-- Header menu: Clear (second click erases everything Luper saved in the browser and reloads with defaults), light/dark switch (without a saved choice the system setting applies), Help.
+- Header menu: Clear (a second click, "Confirm clear", erases everything Luper saved in the browser and resets the page to its defaults without reloading), light/dark switch (without a saved choice the system setting applies), Help. On narrow screens the three show as icons.
+- Motion: every state change uses one short transition (180 ms); dialogs fade in and out; theme changes cross-fade. Turned off when the system asks for reduced motion.
 - Help holds all explanations, including Test results: a comparison with the Claude app on a real research prompt, scored against CVM headcount data.
 
 ## Hosting

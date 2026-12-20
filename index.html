@@ -198,6 +198,38 @@ li[data-s="skipped"] .chip::before{-webkit-mask-image:var(--ic-skipped);mask-ima
 .head-btns{display:flex;gap:4px;align-items:center}
 button.menu{font:500 14px var(--font-body);color:var(--muted);background:none;border:0;border-radius:999px;padding:6px 12px;gap:7px}
 button.menu:hover{color:var(--ink);background:var(--card)}
+button.menu.armed{color:var(--bad);white-space:nowrap}
+/* Narrow screens: header items as icons; the armed Clear keeps its text. */
+@media (max-width:520px){
+  .head-btns button.menu:not(.armed){font-size:0;gap:0;padding:8px}
+  .head-btns button.menu:not(.armed)::before{width:19px;height:19px}
+  .head-btns{gap:0}
+  .head-btns button.menu.armed{padding:6px 8px;font-size:13px}
+}
+/* Motion: one duration and easing for every state change; reduced-motion users get none (rule above). */
+:root{--t:180ms;--ease:cubic-bezier(.2,.7,.2,1)}
+button,select,input,textarea,.card,.in-sum,.num,.chip,.row,#status,.te,.edit-b,.srcbox>summary{transition:background-color var(--t) var(--ease),border-color var(--t) var(--ease),color var(--t) var(--ease),box-shadow var(--t) var(--ease),opacity var(--t) var(--ease),transform var(--t) var(--ease)}
+button:not(:disabled):active{transform:scale(.97)}
+.dock #run:not(:disabled):hover{box-shadow:0 4px 14px rgba(14,124,134,.45)}
+#fill{transition:width 320ms var(--ease)}
+.row{transition-property:background-color,border-color}
+.row:hover{background:color-mix(in srgb,var(--line) 30%,transparent)}
+@keyframes lu-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes lu-fade{from{opacity:0}to{opacity:1}}
+@keyframes lu-pop{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes lu-out{from{opacity:1;transform:none}to{opacity:0;transform:translateY(6px) scale(.985)}}
+@keyframes lu-fadeout{from{opacity:1}to{opacity:0}}
+.in-sum:not([hidden]),.in-open:not([hidden]),.results,#retry:not([hidden]),#reload:not([hidden]),.srcbox[open] .src,.srcbox[open] pre{animation:lu-in 220ms var(--ease)}
+#results li{animation:lu-in 240ms var(--ease) both}
+#results li:nth-child(2){animation-delay:20ms}#results li:nth-child(3){animation-delay:40ms}#results li:nth-child(4){animation-delay:60ms}#results li:nth-child(5){animation-delay:80ms}#results li:nth-child(n+6){animation-delay:100ms}
+li[data-s] .chip::before{transition:background-color var(--t) var(--ease)}
+dialog[open]{animation:lu-pop 200ms var(--ease)}
+dialog[open]::backdrop{animation:lu-fade 200ms var(--ease)}
+dialog.closing{animation:lu-out 160ms var(--ease) forwards}
+dialog.closing::backdrop{animation:lu-fadeout 160ms var(--ease) forwards}
+#status{animation:lu-fade 200ms var(--ease)}
+/* Theme switch and Clear: colours cross-fade instead of flashing. */
+:root.theming,:root.theming *,:root.theming *::before{transition:background-color 320ms var(--ease),border-color 320ms var(--ease),color 320ms var(--ease),fill 320ms var(--ease),stroke 320ms var(--ease)!important}
 /* Layout: sticky sidebar with the model settings, always open; work column with collapsible inputs and results; run controls and progress in a bar fixed to the bottom of the window. */
 body{padding-bottom:var(--dock-h,72px)}
 .wrap{max-width:1200px}
@@ -254,7 +286,7 @@ button.quiet:hover{color:var(--ink);text-decoration:underline}
 <div class="wrap">
 <header>
   <h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke-width="4.6"><circle cx="11" cy="16" r="6.4" stroke="color-mix(in srgb, currentColor 55%, var(--bg))"/><circle cx="21" cy="16" r="6.4" stroke="currentColor"/></g></svg>Luper <a id="ver" href="https://claude.ai/artifact/6CdEp8Fs8bYxJ44ityHfzN" target="_blank" rel="noopener noreferrer"></a></h1>
-  <div class="head-btns"><button id="clearBtn" class="menu ic i-clear" type="button">Clear</button><button id="themeBtn" class="menu ic i-moon" type="button">Dark mode</button><button id="helpBtn" class="menu ic i-help" type="button">Help</button></div>
+  <div class="head-btns"><button id="clearBtn" class="menu ic i-clear" type="button" aria-label="Clear">Clear</button><button id="themeBtn" class="menu ic i-moon" type="button">Dark mode</button><button id="helpBtn" class="menu ic i-help" type="button" aria-label="Help">Help</button></div>
 </header>
 
 <div class="layout">
@@ -360,7 +392,7 @@ Cacau Show</textarea>
     <div><h3>Results</h3>
       <p>One row per line, with an icon for its state (queued, running, done, error, stopped). A row opens the full output; its sources and the prompt sent are folded below it. After Run, the prompt and list fold into one line; Edit opens them again. In the result window, Previous and Next (or the left and right arrow keys) move between rows. Copy table gives tab-separated text for spreadsheets; Download CSV and Download Excel save a file (Excel cells hold at most 32,767 characters; longer outputs are cut there). Retry failed sends only the rows that failed or did not run.</p></div>
     <div><h3>Clear</h3>
-      <p>Clear, at the top, erases everything Luper saved in this browser (API keys, prompt, list, settings, theme) and reloads with the defaults. It asks for a second click first.</p></div>
+      <p>Clear, at the top, erases everything Luper saved in this browser (API keys, prompt, list, settings, theme) and reloads with the defaults. It asks for a second click (Confirm clear) first.</p></div>
     <div><h3>Errors</h3>
       <p>A rejected key, a usage limit or an unavailable model stops the run. No other model is used in place of the selected one.</p></div>
     <div><h3>Accuracy</h3>
@@ -497,7 +529,7 @@ Cacau Show</textarea>
 <script src="vendor/purify.min.js"></script>
 <script>
 (function(){
-  var VERSION = '2.5.1';
+  var VERSION = '2.6.1';
   var ARTIFACT_URL = 'https://claude.ai/artifact/6CdEp8Fs8bYxJ44ityHfzN';
   var $ = function(id){ return document.getElementById(id); };
   $('ver').textContent = VERSION;
@@ -700,7 +732,7 @@ Cacau Show</textarea>
     if (text != null) n.textContent = text;
     return n;
   }
-  function setStatus(t, bad){ $('status').textContent = t || ''; $('status').dataset.tone = bad ? 'bad' : ''; }
+  function setStatus(t, bad){ var st = $('status'); if (st.textContent !== (t || '')){ st.style.animation = 'none'; void st.offsetWidth; st.style.animation = ''; } st.textContent = t || ''; st.dataset.tone = bad ? 'bad' : ''; }
   function store(k, v){
     try {
       if (v === undefined) return localStorage.getItem(k);
@@ -882,7 +914,15 @@ Cacau Show</textarea>
     d.focus({ preventScroll: true });
     var body = d.querySelector('.dlg-body'); if (body) body.scrollTop = 0;
   }
-  function closeDialog(){ openRow = null; if ($('dlg').open) $('dlg').close(); }
+  // Dialogs fade out before closing (Esc included).
+  function shut(d){
+    if (!d.open || d.classList.contains('closing')) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches){ d.close(); return; }
+    d.classList.add('closing');
+    setTimeout(function(){ d.classList.remove('closing'); d.close(); }, 160);
+  }
+  ['dlg', 'help', 'tests'].forEach(function(id){ $(id).addEventListener('cancel', function(e){ e.preventDefault(); shut($(id)); }); });
+  function closeDialog(){ openRow = null; shut($('dlg')); }
   $('dClose').addEventListener('click', closeDialog);
   $('dPrev').addEventListener('click', function(){ stepDialog(-1); });
   $('dNext').addEventListener('click', function(){ stepDialog(1); });
@@ -894,10 +934,10 @@ Cacau Show</textarea>
     else if (e.key === 'ArrowLeft'){ e.preventDefault(); stepDialog(-1); }
   });
   $('helpBtn').addEventListener('click', function(){ $('help').showModal(); });
-  $('helpClose').addEventListener('click', function(){ $('help').close(); });
+  $('helpClose').addEventListener('click', function(){ shut($('help')); });
   $('testsBtn').addEventListener('click', function(){ $('help').close(); $('tests').showModal(); });
-  $('testsClose').addEventListener('click', function(){ $('tests').close(); });
-  $('help').addEventListener('click', function(e){ if (e.target === $('help')) $('help').close(); });
+  $('testsClose').addEventListener('click', function(){ shut($('tests')); });
+  $('help').addEventListener('click', function(e){ if (e.target === $('help')) shut($('help')); });
   $('dlg').addEventListener('close', function(){ openRow = null; });
   $('dlg').addEventListener('click', function(e){ if (e.target === $('dlg')) closeDialog(); });
   $('dCopy').addEventListener('click', function(){ if (openRow) copyText(openRow.text, $('dCopy')); });
@@ -1088,6 +1128,25 @@ Cacau Show</textarea>
   $('web').checked = store('lu:web2') !== '0';
   $('web').addEventListener('change', function(){ store('lu:web2', $('web').checked ? '1' : '0'); });
   $('dedupe').addEventListener('change', updateListMeta);
+
+  // ---------- clear: back to defaults without reloading ----------
+  document.addEventListener('lu:clear', function(){
+    if (running){ halted = true; live.forEach(function(c){ c.abort(); }); }
+    try { for (var i = localStorage.length - 1; i >= 0; i--){ var k = localStorage.key(i); if (k && k.indexOf('lu:') === 0) localStorage.removeItem(k); } } catch (e) {}
+    closeDialog();
+    Object.keys(keys).forEach(function(k){ delete keys[k]; });
+    Object.keys(models).forEach(function(k){ if (k !== 'claudeai') delete models[k]; });
+    rows = []; $('results').textContent = ''; $('results').hidden = true;
+    $('prompt').value = $('prompt').defaultValue;
+    $('lista').value = $('lista').defaultValue;
+    $('dedupe').checked = false; $('web').checked = true; $('conc').value = '1';
+    $('key').value = ''; $('remember').checked = false;
+    setStatus('');
+    fillProviders();
+    updateListMeta();
+    refresh();
+    document.dispatchEvent(new Event('lu:cleared'));
+  });
   updateListMeta();
   fillProviders();
 
@@ -1121,6 +1180,7 @@ Cacau Show</textarea>
     if (collapsed) fill();
   }
   $('inSum').addEventListener('click', function(){ set(false); $('prompt').focus(); });
+  document.addEventListener('lu:cleared', function(){ set(false); });
   $('inCollapse').addEventListener('click', function(){ set(true); $('inSum').focus(); });
   $('run').addEventListener('click', function(){
     if (!$('run').disabled && $('prompt').value.trim() && $('lista').value.trim()) set(true);
@@ -1150,29 +1210,28 @@ Cacau Show</textarea>
   function paint(){
     var dark = cur() === 'dark', label = dark ? 'Light mode' : 'Dark mode';
     btn.classList.toggle('i-sun', dark); btn.classList.toggle('i-moon', !dark);
-    btn.textContent = label;
+    btn.textContent = label; btn.setAttribute('aria-label', label);
   }
   var saved = get(); if (saved === 'light' || saved === 'dark') root.dataset.theme = saved;
-  btn.addEventListener('click', function(){ var v = cur() === 'dark' ? 'light' : 'dark'; root.dataset.theme = v; put(v); paint(); });
+  function smooth(){ root.classList.add('theming'); clearTimeout(smooth.t); smooth.t = setTimeout(function(){ root.classList.remove('theming'); }, 400); }
+  btn.addEventListener('click', function(){ smooth(); var v = cur() === 'dark' ? 'light' : 'dark'; root.dataset.theme = v; put(v); paint(); });
+  document.addEventListener('lu:cleared', function(){ if (root.dataset.theme){ smooth(); delete root.dataset.theme; } paint(); });
   if (mq && mq.addEventListener) mq.addEventListener('change', paint);
   paint();
 })();
 </script>
 <script>
-// Clear: second click within 4 s erases everything Luper saved in this browser (keys, prompt, list, settings, theme) and reloads with defaults.
+// Clear: a second click within 4 s erases everything Luper saved in this browser (keys, prompt, list, settings, theme) and resets the page to its defaults in place.
 (function(){
   var btn = document.getElementById('clearBtn'), armed = null;
   btn.addEventListener('click', function(){
     if (!armed){
-      btn.textContent = 'Click again to clear all';
-      armed = setTimeout(function(){ armed = null; btn.textContent = 'Clear'; }, 4000);
+      btn.textContent = 'Confirm clear'; btn.classList.add('armed');
+      armed = setTimeout(function(){ armed = null; btn.textContent = 'Clear'; btn.classList.remove('armed'); }, 4000);
       return;
     }
-    clearTimeout(armed);
-    try {
-      for (var i = localStorage.length - 1; i >= 0; i--){ var k = localStorage.key(i); if (k && k.indexOf('lu:') === 0) localStorage.removeItem(k); }
-    } catch (e) {}
-    location.reload();
+    clearTimeout(armed); armed = null; btn.textContent = 'Clear'; btn.classList.remove('armed');
+    document.dispatchEvent(new Event('lu:clear'));
   });
 })();
 </script>
