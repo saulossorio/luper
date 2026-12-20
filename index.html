@@ -430,7 +430,7 @@ WEG</textarea>
       <p>One row per line, with an icon for its state (queued, running, done, error, stopped). A row opens the full output; its sources and the prompt sent are folded below it. After Run, the prompt and list fold into one line; Edit opens them again. In the result window, the ‹ › buttons next to Copy output (or the left and right arrow keys) move between rows. Copy table gives tab-separated text for spreadsheets; Download CSV and Download Excel save a file (Excel cells hold at most 32,767 characters; longer outputs are cut there). Retry failed sends only the rows that failed or did not run.</p>
       <p>When a run ends, the progress bar turns green (amber if rows failed) and Run shows "Done", so a finished run is not started again by accident, and Stop becomes Edit, which opens the prompt and list. Any change to the prompt, list or settings brings Run back.</p></div>
     <div><h3>Clear</h3>
-      <p>Clear, at the top, erases everything Luper saved in this browser (API keys, prompt, list, settings, theme) and resets the page to the defaults. It asks for a second click (Confirm clear) first.</p></div>
+      <p>Clear, at the top, erases everything Luper saved in this browser (API keys, prompt, list, settings) and resets the page to the defaults. Light or dark mode is kept. It asks for a second click (Confirm clear) first.</p></div>
     <div><h3>Errors</h3>
       <p>A rejected key, a usage limit or an unavailable model stops the run. No other model is used in place of the selected one.</p></div>
     <div><h3>Accuracy</h3>
@@ -567,7 +567,7 @@ WEG</textarea>
 <script src="vendor/purify.min.js"></script>
 <script>
 (function(){
-  var VERSION = '2.8.1';
+  var VERSION = '2.8.2';
   var ARTIFACT_URL = 'https://claude.ai/artifact/6CdEp8Fs8bYxJ44ityHfzN';
   var $ = function(id){ return document.getElementById(id); };
   $('ver').textContent = VERSION;
@@ -1213,7 +1213,7 @@ WEG</textarea>
   // ---------- clear: back to defaults without reloading ----------
   document.addEventListener('lu:clear', function(){
     if (running){ halted = true; live.forEach(function(c){ c.abort(); }); }
-    try { for (var i = localStorage.length - 1; i >= 0; i--){ var k = localStorage.key(i); if (k && k.indexOf('lu:') === 0) localStorage.removeItem(k); } } catch (e) {}
+    try { for (var i = localStorage.length - 1; i >= 0; i--){ var k = localStorage.key(i); if (k && k.indexOf('lu:') === 0 && k !== 'lu:theme') localStorage.removeItem(k); } } catch (e) {}
     closeDialog();
     Object.keys(keys).forEach(function(k){ delete keys[k]; });
     Object.keys(models).forEach(function(k){ if (k !== 'claudeai') delete models[k]; });
@@ -1296,13 +1296,12 @@ WEG</textarea>
   var saved = get(); if (saved === 'light' || saved === 'dark') root.dataset.theme = saved;
   function smooth(){ root.classList.add('theming'); clearTimeout(smooth.t); smooth.t = setTimeout(function(){ root.classList.remove('theming'); }, 400); }
   btn.addEventListener('click', function(){ smooth(); var v = cur() === 'dark' ? 'light' : 'dark'; root.dataset.theme = v; put(v); paint(); });
-  document.addEventListener('lu:cleared', function(){ if (root.dataset.theme){ smooth(); delete root.dataset.theme; } paint(); });
   if (mq && mq.addEventListener) mq.addEventListener('change', paint);
   paint();
 })();
 </script>
 <script>
-// Clear: a second click within 4 s erases everything Luper saved in this browser (keys, prompt, list, settings, theme) and resets the page to its defaults in place.
+// Clear: a second click within 4 s erases everything Luper saved in this browser (keys, prompt, list, settings; not the theme) and resets the page to its defaults in place.
 (function(){
   var btn = document.getElementById('clearBtn'), armed = null;
   btn.addEventListener('click', function(){
