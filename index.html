@@ -428,7 +428,7 @@ WEG</textarea>
       </ul></div>
     <div><h3>Results</h3>
       <p>One row per line, with an icon for its state (queued, running, done, error, stopped). A row opens the full output; its sources and the prompt sent are folded below it. After Run, the prompt and list fold into one line; Edit opens them again. In the result window, the ‹ › buttons next to Copy output (or the left and right arrow keys) move between rows. Copy table gives tab-separated text for spreadsheets; Download CSV and Download Excel save a file (Excel cells hold at most 32,767 characters; longer outputs are cut there). Retry failed sends only the rows that failed or did not run.</p>
-      <p>When a run ends, the progress bar turns green (amber if rows failed) and Run shows "Done", so a finished run is not started again by accident, and Stop becomes Edit, which opens the prompt and list. Any change to the prompt, list or settings brings Run back.</p></div>
+      <p>When a run ends, the progress bar turns green (amber if rows failed) and Run shows "Done", so a finished run is not started again by accident, and Stop becomes Edit, which brings Run back and opens the prompt and list. Any change to the prompt, list or settings brings Run back.</p></div>
     <div><h3>Clear</h3>
       <p>Clear, at the top, erases everything Luper saved in this browser (API keys, prompt, list, settings) and resets the page to the defaults. Light or dark mode is kept. It asks for a second click (Confirm clear) first.</p></div>
     <div><h3>Errors</h3>
@@ -567,7 +567,7 @@ WEG</textarea>
 <script src="vendor/purify.min.js"></script>
 <script>
 (function(){
-  var VERSION = '2.8.2';
+  var VERSION = '2.8.3';
   var ARTIFACT_URL = 'https://claude.ai/artifact/6CdEp8Fs8bYxJ44ityHfzN';
   var $ = function(id){ return document.getElementById(id); };
   $('ver').textContent = VERSION;
@@ -1044,8 +1044,8 @@ WEG</textarea>
       web: !$('webWrap').hidden && $('web').checked,
       conc: Math.max(1, Math.min(5, parseInt($('conc').value, 10) || 1))
     };
+    hideDone(true);
     running = true; halted = false;
-    hideDone();
     setStatus('');
     targets.forEach(function(r){ r.err = ''; setAns(r, ''); setRow(r, 'pending', 'queued'); });
     refresh();
@@ -1088,13 +1088,17 @@ WEG</textarea>
       finishing = false; refresh();
     });
   }
-  function hideDone(){
+  function hideDone(now){
     if (finishing){ finishing = false; }
     if ($('dock').classList.contains('is-done')){
-      swapRun(function(){ $('dock').classList.remove('is-done', 'has-failed'); $('run').textContent = 'Run'; $('stop').textContent = 'Stop'; $('stop').removeAttribute('title'); refresh(); });
+      var back = function(){ $('dock').classList.remove('is-done', 'has-failed'); $('run').textContent = 'Run'; $('stop').textContent = 'Stop'; $('stop').removeAttribute('title'); refresh(); };
+      if (now === true){ clearTimeout(swapRun.t); $('run').classList.remove('morph'); $('stop').classList.remove('morph'); back(); }
+      else swapRun(back);
     }
     refresh();
   }
+  // Opening the prompt and list from the folded line also means "about to edit": Run comes back.
+  $('inSum').addEventListener('click', function(){ hideDone(); });
   ['prompt', 'lista'].forEach(function(id){ $(id).addEventListener('input', hideDone); });
   ['provider', 'model', 'effort', 'web', 'conc', 'dedupe', 'key'].forEach(function(id){ $(id).addEventListener('change', hideDone); });
   document.addEventListener('lu:clear', hideDone);
@@ -1176,8 +1180,9 @@ WEG</textarea>
   // ---------- events ----------
   $('run').addEventListener('click', runAll);
   $('stop').addEventListener('click', function(){
-    // After a run, this button is Edit: open the prompt and list and put the cursor in the list.
+    // After a run, this button is Edit: bring Run back, open the prompt and list and put the cursor in the list.
     if ($('dock').classList.contains('is-done')){
+      hideDone();
       if (!$('inSum').hidden) $('inSum').click();
       var l = $('lista'); l.focus(); l.setSelectionRange(l.value.length, l.value.length);
       return;
