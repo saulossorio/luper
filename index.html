@@ -326,15 +326,22 @@ button.quiet:hover{color:var(--ink);text-decoration:underline}
   <div class="panels">
     <div class="card">
       <div class="card-head"><h2 class="ic i-prompt">Prompt</h2></div>
-      <textarea id="prompt" spellcheck="false">Find the official website of {item}. Reply with the URL only.</textarea>
+      <textarea id="prompt" spellcheck="false">Research {item} using recent public sources and report:
+
+- Employees: latest figure and its year
+- Headquarters: city and country
+- Founded: year
+- Business: what the company does, in two sentences
+
+End with a confidence level (high, medium or low) and one sentence explaining it.</textarea>
     </div>
     <div class="card">
       <div class="card-head"><h2 class="ic i-list">List</h2><span class="meta" id="listMeta"></span></div>
-      <textarea id="lista" spellcheck="false" wrap="off">Ster Bom
-Havan
-WEG
-Randon
-Cacau Show</textarea>
+      <textarea id="lista" spellcheck="false" wrap="off">Natura
+Embraer
+Magazine Luiza
+Ambev
+WEG</textarea>
       <label class="opt"><input type="checkbox" id="dedupe"> Remove duplicate lines</label>
     </div>
   </div>
@@ -532,7 +539,7 @@ Cacau Show</textarea>
 <script src="vendor/purify.min.js"></script>
 <script>
 (function(){
-  var VERSION = '2.6.2';
+  var VERSION = '2.6.3';
   var ARTIFACT_URL = 'https://claude.ai/artifact/6CdEp8Fs8bYxJ44ityHfzN';
   var $ = function(id){ return document.getElementById(id); };
   $('ver').textContent = VERSION;
