@@ -99,6 +99,7 @@ dialog::backdrop{background:rgba(6,12,18,.55)}
 .dlg-head .chip{margin-left:auto}
 .dlg-body{padding:16px 18px;overflow:auto;display:flex;flex-direction:column;gap:14px;min-height:0}
 .dlg-foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--line)}
+.dnav{display:flex;gap:8px;margin-right:auto}
 .err{margin:0;font-size:14px;color:var(--bad);white-space:pre-wrap}
 .err:empty{display:none}
 .ans-wrap{contain:paint;overflow:auto;min-width:0}
@@ -190,6 +191,7 @@ Cacau Show</textarea>
     <div class="btns">
       <button id="copyAll" class="mini" type="button" disabled>Copy table</button>
       <button id="csv" class="mini" type="button" disabled>Download CSV</button>
+      <button id="xlsx" class="mini" type="button" disabled>Download Excel</button>
     </div>
   </div>
   <ol id="results" hidden></ol>
@@ -218,7 +220,7 @@ Cacau Show</textarea>
         <li>Concurrent requests: requests running at the same time.</li>
       </ul></div>
     <div><h3>Results</h3>
-      <p>One row per line. A row opens the full output, its sources and the prompt sent. Copy table gives tab-separated text for spreadsheets; Download CSV saves a file. Retry failed sends only the rows that failed or did not run.</p></div>
+      <p>One row per line. A row opens the full output, its sources and the prompt sent. In the result window, Previous and Next (or the left and right arrow keys) move between rows. Copy table gives tab-separated text for spreadsheets; Download CSV and Download Excel save a file (Excel cells hold at most 32,767 characters; longer outputs are cut there). Retry failed sends only the rows that failed or did not run.</p></div>
     <div><h3>Errors</h3>
       <p>A rejected key, a usage limit or an unavailable model stops the run. No other model is used in place of the selected one.</p></div>
     <div><h3>Accuracy</h3>
@@ -300,6 +302,7 @@ Cacau Show</textarea>
     <details class="sent"><summary>Prompt sent</summary><pre id="dPrompt"></pre></details>
   </div>
   <div class="dlg-foot">
+    <span class="dnav"><button id="dPrev" type="button" aria-label="Previous result">‹ Previous</button><button id="dNext" type="button" aria-label="Next result">Next ›</button></span>
     <button id="dCopy" type="button">Copy output</button>
     <button id="dRetry" type="button" hidden>Retry</button>
     <button id="dClose" class="primary" type="button">Close</button>
@@ -310,7 +313,7 @@ Cacau Show</textarea>
 <script src="vendor/purify.min.js"></script>
 <script>
 (function(){
-  var VERSION = '2.2.0';
+  var VERSION = '2.3.0';
   var $ = function(id){ return document.getElementById(id); };
   $('ver').textContent = VERSION;
   var running = false, halted = false;
@@ -552,6 +555,7 @@ Cacau Show</textarea>
     $('retry').hidden = running || !bad;
     $('copyAll').disabled = running || !ok;
     $('csv').disabled = running || !ok;
+    $('xlsx').disabled = running || !ok;
     ['provider', 'key', 'remember', 'model', 'effort', 'web', 'conc'].forEach(function(id){ $(id).disabled = running; });
     if (openRow) fillDialog(openRow);
   }
@@ -656,6 +660,17 @@ Cacau Show</textarea>
     $('dPrompt').textContent = r.prompt;
     $('dCopy').disabled = !r.text;
     $('dRetry').hidden = running || !retryable(r);
+    var i = rows.indexOf(r);
+    $('dPrev').disabled = i <= 0;
+    $('dNext').disabled = i < 0 || i >= rows.length - 1;
+  }
+  function stepDialog(d){
+    if (!openRow) return;
+    var r = rows[rows.indexOf(openRow) + d];
+    if (!r) return;
+    openDialog(r);
+    var body = $('dlg').querySelector('.dlg-body'); if (body) body.scrollTop = 0;
+    if (r.li && r.li.scrollIntoView) r.li.scrollIntoView({ block: 'nearest' });
   }
   function openDialog(r){
     openRow = r; fillDialog(r);
@@ -664,6 +679,15 @@ Cacau Show</textarea>
   }
   function closeDialog(){ openRow = null; if ($('dlg').open) $('dlg').close(); }
   $('dClose').addEventListener('click', closeDialog);
+  $('dPrev').addEventListener('click', function(){ stepDialog(-1); });
+  $('dNext').addEventListener('click', function(){ stepDialog(1); });
+  document.addEventListener('keydown', function(e){
+    if (!$('dlg').open) return;
+    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    var t = e.target; if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+    if (e.key === 'ArrowRight'){ e.preventDefault(); stepDialog(1); }
+    else if (e.key === 'ArrowLeft'){ e.preventDefault(); stepDialog(-1); }
+  });
   $('helpBtn').addEventListener('click', function(){ $('help').showModal(); });
   $('helpClose').addEventListener('click', function(){ $('help').close(); });
   $('testsBtn').addEventListener('click', function(){ $('help').close(); $('tests').showModal(); });
@@ -781,6 +805,49 @@ Cacau Show</textarea>
     var q = function(v){ v = String(v); return /[\t"\n\r]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
     return [HEAD].concat(table()).map(function(l){ return l.map(q).join('\t'); }).join('\n');
   }
+  // Minimal .xlsx: one sheet, inline strings, bold header, stored (uncompressed) zip.
+  function toXLSX(){
+    var enc = new TextEncoder();
+    var x = function(v){ return String(v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); };
+    var col = function(i){ return String.fromCharCode(65 + i); };
+    var cell = function(v, ref, st){
+      if (typeof v === 'number') return '<c r="' + ref + '"' + st + '><v>' + v + '</v></c>';
+      v = String(v); if (v.length > 32767) v = v.slice(0, 32767);
+      return '<c r="' + ref + '" t="inlineStr"' + st + '><is><t xml:space="preserve">' + x(v) + '</t></is></c>';
+    };
+    var data = [HEAD].concat(table());
+    var sheet = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+      '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+      '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+      '<cols><col min="1" max="1" width="6" customWidth="1"/><col min="2" max="2" width="40" customWidth="1"/><col min="3" max="3" width="80" customWidth="1"/><col min="4" max="4" width="50" customWidth="1"/><col min="5" max="5" width="14" customWidth="1"/></cols><sheetData>' +
+      data.map(function(row, r){
+        return '<row r="' + (r + 1) + '">' + row.map(function(v, c){ return cell(v, col(c) + (r + 1), r === 0 ? ' s="1"' : ''); }).join('') + '</row>';
+      }).join('') + '</sheetData></worksheet>';
+    var files = [
+      ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+      ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+      ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Luper" sheetId="1" r:id="rId1"/></sheets></workbook>'],
+      ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+      ['xl/styles.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>'],
+      ['xl/worksheets/sheet1.xml', sheet]
+    ];
+    var crcT = []; for (var n = 0; n < 256; n++){ var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; crcT[n] = c >>> 0; }
+    var crc = function(b){ var c = 0xFFFFFFFF; for (var i = 0; i < b.length; i++) c = crcT[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+    var parts = [], central = [], off = 0;
+    var hdr = function(size){ var b = new Uint8Array(size); return { b: b, v: new DataView(b.buffer) }; };
+    files.forEach(function(f){
+      var name = enc.encode(f[0]), body = enc.encode(f[1]), c = crc(body);
+      var L = hdr(30); L.v.setUint32(0, 0x04034b50, true); L.v.setUint16(4, 20, true); L.v.setUint16(6, 0x0800, true);
+      L.v.setUint32(14, c, true); L.v.setUint32(18, body.length, true); L.v.setUint32(22, body.length, true); L.v.setUint16(26, name.length, true);
+      var C = hdr(46); C.v.setUint32(0, 0x02014b50, true); C.v.setUint16(4, 20, true); C.v.setUint16(6, 20, true); C.v.setUint16(8, 0x0800, true);
+      C.v.setUint32(16, c, true); C.v.setUint32(20, body.length, true); C.v.setUint32(24, body.length, true); C.v.setUint16(28, name.length, true); C.v.setUint32(42, off, true);
+      parts.push(L.b, name, body); central.push(C.b, name);
+      off += 30 + name.length + body.length;
+    });
+    var csize = central.reduce(function(a, b){ return a + b.length; }, 0);
+    var E = hdr(22); E.v.setUint32(0, 0x06054b50, true); E.v.setUint16(8, files.length, true); E.v.setUint16(10, files.length, true); E.v.setUint32(12, csize, true); E.v.setUint32(16, off, true);
+    return new Blob(parts.concat(central, [E.b]), { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  }
   function copyText(text, btn){
     var label = btn.textContent;
     var done = function(ok){ btn.textContent = ok ? 'Copied' : 'Copy failed'; setTimeout(function(){ btn.textContent = label; }, 1600); };
@@ -794,18 +861,20 @@ Cacau Show</textarea>
   $('retry').addEventListener('click', function(){ start(rows.filter(retryable)); });
   $('copyAll').addEventListener('click', function(){ copyText(toTSV(), $('copyAll')); });
   var downloads = null;
-  $('csv').addEventListener('click', function(){
+  function saveFile(filename, blob){
     if (downloads){
-      downloads.save({ filename: 'luper.csv', data: toCSV() }).catch(function(e){
+      downloads.save({ filename: filename, data: blob }).catch(function(e){
         if (!e || e.code !== 'declined') setStatus('Download failed.', true);
       });
       return;
     }
-    var url = URL.createObjectURL(new Blob([toCSV()], { type: 'text/csv;charset=utf-8' }));
-    var a = document.createElement('a'); a.href = url; a.download = 'luper.csv';
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a'); a.href = url; a.download = filename;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
-  });
+  }
+  $('csv').addEventListener('click', function(){ saveFile('luper.csv', new Blob([toCSV()], { type: 'text/csv;charset=utf-8' })); });
+  $('xlsx').addEventListener('click', function(){ saveFile('luper.xlsx', toXLSX()); });
   ['prompt', 'lista'].forEach(function(id){
     var saved = store('lu:' + id);
     if (saved != null) $(id).value = saved;
