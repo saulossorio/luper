@@ -14,7 +14,7 @@ The page is static and has no server. Requests go from the browser directly to t
 
 The model list comes from each provider's models endpoint for the entered key. A request for a model that the key cannot use returns an error; no other model is used in its place.
 
-When the page is opened as a claude.ai artifact, it also offers the Claude account signed in on claude.ai, with no API key.
+When the page is opened as a claude.ai artifact, it also offers the Claude account signed in on claude.ai, with no API key. On the GitHub Pages version, the provider "Claude (claude.ai account) ↗" opens that artifact (https://claude.ai/artifact/6CdEp8Fs8bYxJ44ityHfzN) in a new tab; it opens only for accounts it is shared with.
 
 ## Keys
 

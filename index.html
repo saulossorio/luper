@@ -340,7 +340,8 @@ Cacau Show</textarea>
         <li>OpenAI: <a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer">platform.openai.com</a></li>
         <li>Google Gemini: <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">aistudio.google.com</a></li>
       </ul>
-      <p>The key is sent only to its provider. Without "Remember on this device", it is discarded when the tab closes; with it, it is stored in this browser's local storage. The model list is read from the provider for that key.</p></div>
+      <p>The key is sent only to its provider. Without "Remember on this device", it is discarded when the tab closes; with it, it is stored in this browser's local storage. The model list is read from the provider for that key.</p>
+      <p>"Claude (claude.ai account)" opens the claude.ai copy of Luper, which uses the signed-in Claude account instead of an API key. That copy opens only for accounts it has been shared with.</p></div>
     <div><h3>Options</h3>
       <ul>
         <li>Reasoning effort: how much the model reasons before answering (low, medium, high; Anthropic also xhigh and max). Higher takes longer and uses more tokens. Starts at medium. "default" sends no effort setting and leaves the choice to the provider, which differs by model (Anthropic uses high); use it for models that reject an effort setting. Anthropic, OpenAI and the claude.ai account only.</li>
@@ -485,7 +486,8 @@ Cacau Show</textarea>
 <script src="vendor/purify.min.js"></script>
 <script>
 (function(){
-  var VERSION = '2.4.0';
+  var VERSION = '2.4.1';
+  var ARTIFACT_URL = 'https://claude.ai/artifact/6CdEp8Fs8bYxJ44ityHfzN';
   var $ = function(id){ return document.getElementById(id); };
   $('ver').textContent = VERSION;
   var running = false, halted = false;
@@ -744,6 +746,8 @@ Cacau Show</textarea>
     sel.textContent = '';
     if (sample) sel.appendChild(new Option(CLAUDEAI.name, 'claudeai'));
     Object.keys(PROVIDERS).forEach(function(id){ sel.appendChild(new Option(PROVIDERS[id].name, id)); });
+    // Outside claude.ai the account option opens the claude.ai copy of Luper instead.
+    if (!sample) sel.appendChild(new Option(CLAUDEAI.name + ' ↗', 'claudeai-link'));
     var saved = store('lu:prov');
     if (saved && Array.prototype.some.call(sel.options, function(o){ return o.value === saved; })) sel.value = saved;
     else sel.value = sample ? 'claudeai' : 'anthropic';
@@ -808,7 +812,16 @@ Cacau Show</textarea>
     store('lu:key:' + id, $('remember').checked && k ? k : null);
     loadModels();
   }
-  $('provider').addEventListener('change', function(){ store('lu:prov', pid()); onProvider(); });
+  var lastProv = null;
+  $('provider').addEventListener('focus', function(){ lastProv = pid(); });
+  $('provider').addEventListener('change', function(){
+    if (pid() === 'claudeai-link'){
+      window.open(ARTIFACT_URL, '_blank', 'noopener');
+      $('provider').value = lastProv && lastProv !== 'claudeai-link' ? lastProv : 'anthropic';
+      return;
+    }
+    lastProv = pid(); store('lu:prov', pid()); onProvider();
+  });
   $('key').addEventListener('change', saveKey);
   $('key').addEventListener('keydown', function(e){ if (e.key === 'Enter') saveKey(); });
   $('remember').addEventListener('change', function(){
