@@ -27,9 +27,19 @@ When the page is opened as a claude.ai artifact, it also offers the Claude accou
 - `{item}` in the prompt is replaced with each line. Without it, the line is appended to the end of the prompt.
 - Reasoning effort: Anthropic `output_config.effort`; OpenAI `reasoning.effort`. Not offered for Gemini.
 - Web search: Anthropic `web_search` tool; OpenAI `web_search` tool; Gemini `google_search` grounding. Sources are listed with each result.
-- Concurrent requests: 1 to 5.
-- Results: one row per line; selecting a row opens the full output. Copy table (tab-separated) and CSV download.
+- Defaults: reasoning effort medium ("default" sends no effort setting), web search on, 1 concurrent request.
+- Concurrent requests: 1, 2, 3 or 5.
+
+## Interface
+
+- Sidebar: provider, API key, model, reasoning effort, web search, concurrent requests.
+- Prompt and List side by side. After Run they fold into one line; Edit opens them again.
+- Bottom bar, fixed to the window: progress, status, Retry failed, Stop, Run.
+- Results: one row per line with a state icon (queued, running, done, error, stopped). A row opens the full output; Previous/Next or the arrow keys move between rows; sources and the prompt sent are folded under the output.
+- Export: Copy table (tab-separated), Download CSV, Download Excel (.xlsx, written in the page; cells are cut at 32,767 characters).
+- Light/dark switch in the header; without a saved choice the system setting applies.
+- Help holds all explanations, including Test results: a comparison with the Claude app on a real research prompt, scored against CVM headcount data.
 
 ## Hosting
 
-Any static host. The page is `index.html` plus `vendor/` (marked 12.0.2, DOMPurify 3.5.0).
+Any static host. The page is `index.html` plus `vendor/` (marked 12.0.2, DOMPurify 3.5.0). Published on GitHub Pages: https://saulossorio.github.io/luper/
