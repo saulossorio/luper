@@ -131,6 +131,9 @@ dialog::backdrop{background:rgba(6,12,18,.55)}
 .srcbox[open]>summary .ic{--ic:var(--ic-up)}
 .srcbox>summary:hover{color:var(--ink)}
 .srcbox .src{margin-top:10px}
+.outbox{border-top:0;padding-top:0}
+.outbox .ans-wrap{margin-top:10px}
+.srcbox[open] .ans-wrap{animation:lu-in 220ms var(--ease)}
 .src{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:13.5px}
 .src a{color:var(--accent);overflow-wrap:anywhere}
 .sent{font-size:13px;color:var(--muted)}
@@ -513,7 +516,7 @@ Cacau Show</textarea>
   </div>
   <div class="dlg-body">
     <p class="err" id="dErr"></p>
-    <div class="ans-wrap"><div id="dAnsHost"></div></div>
+    <details class="srcbox outbox" open><summary><span class="ic i-down">Output</span></summary><div class="ans-wrap"><div id="dAnsHost"></div></div></details>
     <details id="dSrcWrap" class="srcbox" hidden><summary><span class="ic i-down">Sources</span> <span class="meta" id="dSrcN"></span></summary><ul class="src" id="dSrc"></ul></details>
     <details class="sent srcbox"><summary><span class="ic i-down">Prompt sent</span></summary><pre id="dPrompt"></pre></details>
   </div>
@@ -529,7 +532,7 @@ Cacau Show</textarea>
 <script src="vendor/purify.min.js"></script>
 <script>
 (function(){
-  var VERSION = '2.6.1';
+  var VERSION = '2.6.2';
   var ARTIFACT_URL = 'https://claude.ai/artifact/6CdEp8Fs8bYxJ44ityHfzN';
   var $ = function(id){ return document.getElementById(id); };
   $('ver').textContent = VERSION;
