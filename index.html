@@ -276,6 +276,19 @@ button.quiet:hover{color:var(--ink);text-decoration:underline}
   .dock-in{flex-direction:column;align-items:stretch;gap:8px;padding:10px 16px 12px}
   .dock .btns button{flex:1}
 }
+/* Finished run: the bar turns into a compact summary (green line on top); New run, an edit or Clear brings the normal bar back. */
+.dock-done{display:none;max-width:1200px;margin:0 auto;padding:10px 16px;align-items:center;justify-content:space-between;gap:12px}
+.dock{border-top:3px solid transparent;transition:border-color 260ms var(--ease)}
+.dock.is-done{border-top-color:var(--ok)}
+.dock.is-done.has-failed{border-top-color:var(--run)}
+.dock.is-done .dock-in{display:none}
+.dock.is-done .dock-done{display:flex;animation:lu-in 260ms var(--ease)}
+.dock:not(.is-done) .dock-in{animation:lu-in 260ms var(--ease)}
+.dd-state{display:inline-flex;align-items:center;gap:8px;color:var(--ok);font:600 14px var(--font-body)}
+.dock.has-failed .dd-state{color:var(--run);--ic:var(--ic-error)}
+.dd-act{display:flex;align-items:center;gap:14px}
+#ddRetry{font-size:13px;padding:6px 14px}
+#ddNew{font-size:13px}
 /* Collapsible inputs: one summary line (prompt first line, list count, Edit) in place of the Prompt and List boxes. */
 .inputs{display:flex;flex-direction:column;min-width:0}
 .in-sum{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;grid-template-areas:"pk pv lk lv ed";align-items:center;gap:8px 14px;width:100%;margin:0;text-align:left;font:15px/1.5 var(--font-body);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px;cursor:pointer}
@@ -373,6 +386,7 @@ WEG</textarea>
 </div>
 
 <div class="dock" id="dock">
+  <div class="dock-done" id="dockDone"><span class="dd-state ic i-done" id="ddText"></span><span class="dd-act"><button id="ddRetry" class="ic i-retry" type="button" hidden>Retry failed</button><button id="ddNew" class="quiet ic i-play" type="button">New run</button></span></div>
   <div class="dock-in">
     <div class="dock-mid">
       <div class="progress"><div class="bar"><i id="fill"></i></div><span id="count">0 / 0</span></div>
@@ -409,7 +423,8 @@ WEG</textarea>
         <li>Concurrent requests: requests running at the same time. Starts at 1; more is faster but reaches usage limits sooner.</li>
       </ul></div>
     <div><h3>Results</h3>
-      <p>One row per line, with an icon for its state (queued, running, done, error, stopped). A row opens the full output; its sources and the prompt sent are folded below it. After Run, the prompt and list fold into one line; Edit opens them again. In the result window, the ‹ › buttons next to Copy output (or the left and right arrow keys) move between rows. Copy table gives tab-separated text for spreadsheets; Download CSV and Download Excel save a file (Excel cells hold at most 32,767 characters; longer outputs are cut there). Retry failed sends only the rows that failed or did not run.</p></div>
+      <p>One row per line, with an icon for its state (queued, running, done, error, stopped). A row opens the full output; its sources and the prompt sent are folded below it. After Run, the prompt and list fold into one line; Edit opens them again. In the result window, the ‹ › buttons next to Copy output (or the left and right arrow keys) move between rows. Copy table gives tab-separated text for spreadsheets; Download CSV and Download Excel save a file (Excel cells hold at most 32,767 characters; longer outputs are cut there). Retry failed sends only the rows that failed or did not run.</p>
+      <p>When a run ends, the bottom bar shows a short summary ("5 of 5 done", or how many failed) instead of Run, so a finished run is not started again by accident. New run, or any change to the prompt, list or settings, brings Run back.</p></div>
     <div><h3>Clear</h3>
       <p>Clear, at the top, erases everything Luper saved in this browser (API keys, prompt, list, settings, theme) and resets the page to the defaults. It asks for a second click (Confirm clear) first.</p></div>
     <div><h3>Errors</h3>
@@ -548,7 +563,7 @@ WEG</textarea>
 <script src="vendor/purify.min.js"></script>
 <script>
 (function(){
-  var VERSION = '2.6.6';
+  var VERSION = '2.7.0';
   var ARTIFACT_URL = 'https://claude.ai/artifact/6CdEp8Fs8bYxJ44ityHfzN';
   var $ = function(id){ return document.getElementById(id); };
   $('ver').textContent = VERSION;
@@ -1026,6 +1041,7 @@ WEG</textarea>
       conc: Math.max(1, Math.min(5, parseInt($('conc').value, 10) || 1))
     };
     running = true; halted = false;
+    hideDone();
     setStatus('');
     targets.forEach(function(r){ r.err = ''; setAns(r, ''); setRow(r, 'pending', 'queued'); });
     refresh();
@@ -1039,11 +1055,27 @@ WEG</textarea>
     queue.forEach(function(r){ setRow(r, 'skipped', 'not run'); });
     running = false;
     refresh();
-    if (!halted || $('status').textContent === STOPPED){
-      var stopped = targets.some(function(r){ return r.s === 'stopped'; });
-      setStatus(stopped ? STOPPED : 'Completed in ' + ((performance.now() - t0) / 1000).toFixed(1) + ' s · ' + opts.label + '.');
-    }
+    var stopped = targets.some(function(r){ return r.s === 'stopped'; });
+    if (!halted && !stopped){ setStatus(''); showDone(); }
+    else if (!halted || $('status').textContent === STOPPED) setStatus(STOPPED);
   }
+
+  // ---------- finished state of the bottom bar ----------
+  function showDone(){
+    var ok = 0, bad = 0;
+    rows.forEach(function(r){ if (r.s === 'done') ok++; else if (retryable(r)) bad++; });
+    var total = rows.length;
+    $('ddText').textContent = bad ? ok + ' of ' + total + ' done · ' + bad + ' failed' : ok + ' of ' + total + ' done';
+    $('ddRetry').hidden = !bad;
+    $('dock').classList.toggle('has-failed', !!bad);
+    $('dock').classList.add('is-done');
+  }
+  function hideDone(){ $('dock').classList.remove('is-done', 'has-failed'); }
+  $('ddNew').addEventListener('click', hideDone);
+  $('ddRetry').addEventListener('click', function(){ hideDone(); start(rows.filter(retryable)); });
+  ['prompt', 'lista'].forEach(function(id){ $(id).addEventListener('input', hideDone); });
+  ['provider', 'model', 'effort', 'web', 'conc', 'dedupe', 'key'].forEach(function(id){ $(id).addEventListener('change', hideDone); });
+  document.addEventListener('lu:clear', hideDone);
 
   function runAll(){
     var tpl = $('prompt').value.trim();
