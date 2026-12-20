@@ -277,21 +277,15 @@ button.quiet:hover{color:var(--ink);text-decoration:underline}
   .dock .btns button{flex:1}
 }
 /* Finished run: the bar turns into a compact summary (green line on top); New run, an edit or Clear brings the normal bar back. */
-.dock{overflow:hidden}
-/* A line grows across the top as the run completes (green, or amber with failures). */
-.dock::before{content:"";position:absolute;left:0;top:0;height:3px;width:100%;background:var(--ok);transform:scaleX(0);transform-origin:left center;transition:transform 480ms var(--ease),background-color var(--t) var(--ease);z-index:1}
-.dock.is-done::before{transform:scaleX(1)}
-.dock.has-failed::before{background:var(--run)}
-/* The two layers cross-fade; the bar's height is animated in script (FLIP) so it shrinks and grows smoothly. */
-.dock-in,.dock-done{transition:opacity 200ms var(--ease),transform 240ms var(--ease),visibility 0s linear 0s}
-.dock-done{display:flex;max-width:1200px;margin:0 auto;padding:12px 16px;align-items:center;justify-content:space-between;gap:12px;position:absolute;left:0;right:0;bottom:0;opacity:0;transform:translateY(10px);visibility:hidden;pointer-events:none;transition-delay:0s,0s,240ms}
-.dock.is-done .dock-done{position:relative;opacity:1;transform:none;visibility:visible;pointer-events:auto;transition-delay:140ms,140ms,0s}
-.dock.is-done .dock-in{position:absolute;left:0;right:0;top:0;opacity:0;transform:translateY(-8px);visibility:hidden;pointer-events:none;transition-delay:0s,0s,240ms}
-.dd-state{display:inline-flex;align-items:center;gap:8px;color:var(--ok);font:600 14px var(--font-body)}
-.dock.has-failed .dd-state{color:var(--run);--ic:var(--ic-error)}
-.dd-act{display:flex;align-items:center;gap:14px}
-#ddRetry{font-size:13px;padding:6px 14px}
-#ddNew{font-size:13px}
+/* Finished run: the progress fill turns green at 100% and Run changes state. */
+#fill{transition:width 320ms var(--ease),background-color 360ms var(--ease)}
+.dock.is-done #fill{background:var(--ok)}
+.dock.is-done.has-failed #fill{background:var(--run)}
+.dock.is-done #count{color:var(--ok)}
+.dock.is-done.has-failed #count{color:var(--run)}
+.dock.is-done #run{background:transparent;border-color:transparent;color:var(--ok);opacity:1;cursor:default;box-shadow:none;--ic:var(--ic-done)}
+.dock.is-done.has-failed #run{color:var(--muted)}
+.dock.is-done #run:active{transform:none}
 /* Collapsible inputs: one summary line (prompt first line, list count, Edit) in place of the Prompt and List boxes. */
 .inputs{display:flex;flex-direction:column;min-width:0}
 .in-sum{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;grid-template-areas:"pk pv lk lv ed";align-items:center;gap:8px 14px;width:100%;margin:0;text-align:left;font:15px/1.5 var(--font-body);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px;cursor:pointer}
@@ -389,7 +383,6 @@ WEG</textarea>
 </div>
 
 <div class="dock" id="dock">
-  <div class="dock-done" id="dockDone"><span class="dd-state ic i-done" id="ddText"></span><span class="dd-act"><button id="ddRetry" class="ic i-retry" type="button" hidden>Retry failed</button><button id="ddNew" class="quiet ic i-play" type="button">New run</button></span></div>
   <div class="dock-in">
     <div class="dock-mid">
       <div class="progress"><div class="bar"><i id="fill"></i></div><span id="count">0 / 0</span></div>
@@ -427,7 +420,7 @@ WEG</textarea>
       </ul></div>
     <div><h3>Results</h3>
       <p>One row per line, with an icon for its state (queued, running, done, error, stopped). A row opens the full output; its sources and the prompt sent are folded below it. After Run, the prompt and list fold into one line; Edit opens them again. In the result window, the ‹ › buttons next to Copy output (or the left and right arrow keys) move between rows. Copy table gives tab-separated text for spreadsheets; Download CSV and Download Excel save a file (Excel cells hold at most 32,767 characters; longer outputs are cut there). Retry failed sends only the rows that failed or did not run.</p>
-      <p>When a run ends, the bottom bar shows a short summary ("5 of 5 done", or how many failed) instead of Run, so a finished run is not started again by accident. New run, or any change to the prompt, list or settings, brings Run back.</p></div>
+      <p>When a run ends, the progress bar turns green (amber if rows failed) and Run shows "Done", so a finished run is not started again by accident. Any change to the prompt, list or settings brings Run back.</p></div>
     <div><h3>Clear</h3>
       <p>Clear, at the top, erases everything Luper saved in this browser (API keys, prompt, list, settings, theme) and resets the page to the defaults. It asks for a second click (Confirm clear) first.</p></div>
     <div><h3>Errors</h3>
@@ -566,7 +559,7 @@ WEG</textarea>
 <script src="vendor/purify.min.js"></script>
 <script>
 (function(){
-  var VERSION = '2.7.1';
+  var VERSION = '2.7.2';
   var ARTIFACT_URL = 'https://claude.ai/artifact/6CdEp8Fs8bYxJ44ityHfzN';
   var $ = function(id){ return document.getElementById(id); };
   $('ver').textContent = VERSION;
@@ -804,7 +797,7 @@ WEG</textarea>
     rows.forEach(function(r){ if (r.s === 'done') ok++; else if (retryable(r)) bad++; });
     $('count').textContent = (ok + bad) + ' / ' + total + (bad ? ' · ' + bad + ' failed' : '');
     $('fill').style.width = (total ? ((ok + bad) / total * 100) : 0) + '%';
-    $('run').disabled = running || finishing || !ready();
+    $('run').disabled = running || finishing || !ready() || $('dock').classList.contains('is-done');
     $('stop').disabled = !running;
     $('retry').hidden = running || !bad;
     $('copyAll').disabled = running || !ok;
@@ -1066,35 +1059,16 @@ WEG</textarea>
 
   // ---------- finished state of the bottom bar ----------
   function showDone(){
-    var ok = 0, bad = 0;
-    rows.forEach(function(r){ if (r.s === 'done') ok++; else if (retryable(r)) bad++; });
-    var total = rows.length;
-    $('ddText').textContent = bad ? ok + ' of ' + total + ' done · ' + bad + ' failed' : ok + ' of ' + total + ' done';
-    $('ddRetry').hidden = !bad;
-    resizeDock(function(){
-      $('dock').classList.toggle('has-failed', !!bad);
-      $('dock').classList.add('is-done');
-    });
+    var bad = rows.filter(retryable).length;
+    $('dock').classList.toggle('has-failed', !!bad);
+    $('dock').classList.add('is-done');
+    $('run').textContent = 'Done'; $('run').disabled = true;
   }
   function hideDone(){
-    if (finishing){ finishing = false; refresh(); }
-    if (!$('dock').classList.contains('is-done')) return;
-    resizeDock(function(){ $('dock').classList.remove('is-done', 'has-failed'); });
+    if (finishing){ finishing = false; }
+    if ($('dock').classList.contains('is-done')){ $('dock').classList.remove('is-done', 'has-failed'); $('run').textContent = 'Run'; }
+    refresh();
   }
-  // Animates the bar from its current height to the height after the change.
-  function resizeDock(change){
-    var d = $('dock');
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches){ change(); return; }
-    var h1 = d.offsetHeight; change(); var h2 = d.offsetHeight;
-    if (h1 === h2) return;
-    d.style.height = h1 + 'px'; void d.offsetHeight;
-    d.style.transition = 'height 340ms cubic-bezier(.2,.7,.2,1)';
-    d.style.height = h2 + 'px';
-    clearTimeout(resizeDock.t);
-    resizeDock.t = setTimeout(function(){ d.style.height = ''; d.style.transition = ''; }, 380);
-  }
-  $('ddNew').addEventListener('click', hideDone);
-  $('ddRetry').addEventListener('click', function(){ hideDone(); start(rows.filter(retryable)); });
   ['prompt', 'lista'].forEach(function(id){ $(id).addEventListener('input', hideDone); });
   ['provider', 'model', 'effort', 'web', 'conc', 'dedupe', 'key'].forEach(function(id){ $(id).addEventListener('change', hideDone); });
   document.addEventListener('lu:clear', hideDone);
