@@ -127,7 +127,9 @@ dialog::backdrop{background:rgba(6,12,18,.55)}
 .dlg-head .chip{margin-left:auto}
 .dlg-body{padding:16px 18px;overflow:auto;display:flex;flex-direction:column;gap:14px;min-height:0}
 .dlg-foot{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;padding:12px 18px;border-top:1px solid var(--line)}
-.dnav{display:flex;gap:8px;margin-right:auto}
+.dnav{display:flex;gap:8px}
+.dnav .ic-only{width:40px;height:40px;padding:0!important;justify-content:center}
+.dnav .ic-only::before{width:18px;height:18px}
 .err{margin:0;font-size:14px;color:var(--bad);white-space:pre-wrap}
 .err:empty{display:none}
 .ans-wrap{contain:paint;overflow:auto;min-width:0;flex:none}
@@ -407,7 +409,7 @@ WEG</textarea>
         <li>Concurrent requests: requests running at the same time. Starts at 1; more is faster but reaches usage limits sooner.</li>
       </ul></div>
     <div><h3>Results</h3>
-      <p>One row per line, with an icon for its state (queued, running, done, error, stopped). A row opens the full output; its sources and the prompt sent are folded below it. After Run, the prompt and list fold into one line; Edit opens them again. In the result window, Previous and Next (or the left and right arrow keys) move between rows. Copy table gives tab-separated text for spreadsheets; Download CSV and Download Excel save a file (Excel cells hold at most 32,767 characters; longer outputs are cut there). Retry failed sends only the rows that failed or did not run.</p></div>
+      <p>One row per line, with an icon for its state (queued, running, done, error, stopped). A row opens the full output; its sources and the prompt sent are folded below it. After Run, the prompt and list fold into one line; Edit opens them again. In the result window, the ‹ › buttons next to Copy output (or the left and right arrow keys) move between rows. Copy table gives tab-separated text for spreadsheets; Download CSV and Download Excel save a file (Excel cells hold at most 32,767 characters; longer outputs are cut there). Retry failed sends only the rows that failed or did not run.</p></div>
     <div><h3>Clear</h3>
       <p>Clear, at the top, erases everything Luper saved in this browser (API keys, prompt, list, settings, theme) and resets the page to the defaults. It asks for a second click (Confirm clear) first.</p></div>
     <div><h3>Errors</h3>
@@ -535,7 +537,7 @@ WEG</textarea>
     <details class="sent srcbox"><summary><span class="ic i-down">Prompt sent</span></summary><pre id="dPrompt"></pre></details>
   </div>
   <div class="dlg-foot">
-    <span class="dnav"><button id="dPrev" class="ic i-left" type="button" aria-label="Previous result">Previous</button><button id="dNext" class="ic i-right" type="button" aria-label="Next result">Next</button></span>
+    <span class="dnav"><button id="dPrev" class="ic ic-only i-left" type="button" aria-label="Previous result" title="Previous (←)"></button><button id="dNext" class="ic ic-only i-right" type="button" aria-label="Next result" title="Next (→)"></button></span>
     <button id="dCopy" class="ic i-copy" type="button">Copy output</button>
     <button id="dRetry" class="ic i-retry" type="button" hidden>Retry</button>
     <button id="dClose" class="primary" type="button">Close</button>
@@ -546,7 +548,7 @@ WEG</textarea>
 <script src="vendor/purify.min.js"></script>
 <script>
 (function(){
-  var VERSION = '2.6.5';
+  var VERSION = '2.6.6';
   var ARTIFACT_URL = 'https://claude.ai/artifact/6CdEp8Fs8bYxJ44ityHfzN';
   var $ = function(id){ return document.getElementById(id); };
   $('ver').textContent = VERSION;
