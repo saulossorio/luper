@@ -28,8 +28,8 @@ If `window.claude.use` exists (opened as a claude.ai artifact), the provider "Cl
 - Light and dark tokens live on `:root`; the theme switch sets `data-theme` and stores `lu:theme`.
 - `localStorage` keys use the `lu:` prefix and every access is wrapped in try/catch.
 
-## Bottom bar modes
-`#dock[data-mode]`: ready (Stop | Run), stopped (Stop | Continue), done (Edit | Done), failed (Edit | Retry failed). Change them only through `setMode()`. Before changing this, walk every path (stop mid-run, continue, edit, setting change, Clear, retry, open folded inputs) and keep the two buttons and the count at fixed widths.
+## Bottom bar (2.10.0)
+Edit (left, fixed) | one main button (right). The main button is derived from the data, not a remembered mode: no results or new lines → Run; stopped/unsent lines → Continue; only failed lines → Retry failed; all done → Run disabled, and after Edit / opening inputs / a setting change → Run again (sends everything). While running it is Stop. Errors and state show in the line above the bar (fixed slot, full text in tooltip + live region); never add a line that moves the bar. Role changes morph in place (label/icon fade, fill/border/colour transition). Before changing it, test every path: fresh run; disabled Run after a finished run sends nothing; Edit → Run again sends all; added lines send only the new ones; changed prompt sends all; stop → Continue sends only unfinished; setting change after a stop keeps Continue; Retry failed sends only failed; usage limit / key rejected / model error / empty prompt or list; Clear during a run; and the bar's position and width stay identical in every state.
 
 ## Testing
 - Use Playwright with a mocked `https://api.anthropic.com/**` (models + messages) and a simulated `window.claude` for the artifact mode; check: no console errors, run completes, Retry failed works with inputs folded, exports enable, no horizontal scroll at 390px.

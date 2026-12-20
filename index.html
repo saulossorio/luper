@@ -222,7 +222,6 @@ button.menu.armed{color:var(--bad);white-space:nowrap}
 :root{--t:180ms;--ease:cubic-bezier(.2,.7,.2,1)}
 button,select,input,textarea,.card,.in-sum,.num,.chip,.row,#status,.te,.edit-b,.srcbox>summary{transition:background-color var(--t) var(--ease),border-color var(--t) var(--ease),color var(--t) var(--ease),box-shadow var(--t) var(--ease),opacity var(--t) var(--ease),transform var(--t) var(--ease)}
 button:not(:disabled):active{transform:scale(.97)}
-.dock #run:not(:disabled):hover{box-shadow:0 4px 14px rgba(14,124,134,.45)}
 #fill{transition:width 320ms var(--ease)}
 .row{transition-property:background-color,border-color}
 .row:hover{background:color-mix(in srgb,var(--line) 30%,transparent)}
@@ -275,8 +274,6 @@ button.quiet:hover{color:var(--ink);text-decoration:underline}
 .dock-btns{display:flex;gap:10px;flex-wrap:nowrap}
 .dock-btns button{font-size:15px;padding:11px 22px}
 .dock-btns button{justify-content:center}
-.dock #run{min-width:132px;box-shadow:0 2px 8px rgba(14,124,134,.35)}
-.dock #stop:not(:disabled){border-color:var(--bad);color:var(--bad)}
 @media (max-width:860px){
   .layout{display:flex;flex-direction:column;align-items:stretch;gap:16px}
   .side{position:static;max-height:none;overflow:visible}
@@ -285,25 +282,38 @@ button.quiet:hover{color:var(--ink);text-decoration:underline}
   .dock-in{flex-direction:column;align-items:stretch;gap:8px;padding:10px 16px 12px}
   .dock .btns button{flex:1}
 }
-/* Finished run: the bar turns into a compact summary (green line on top); New run, an edit or Clear brings the normal bar back. */
-/* Finished run: the progress fill turns green at 100% and Run changes state. */
-#fill{transition:width 320ms var(--ease),background-color 360ms var(--ease)}
-.dock[data-mode="done"] #fill{background:var(--ok)}
+/* Bottom bar: two buttons of fixed width and a fixed-width count, so the progress bar never changes length or position.
+   Each button's look comes from data-role; a role change animates fill, border and colour while label and icon cross-fade (.morph). */
+.dock-btns button{font-size:15px;padding:11px 16px;justify-content:center;white-space:nowrap;box-shadow:none;overflow:hidden;
+  transition:background-color 240ms var(--ease),border-color 240ms var(--ease),color 110ms var(--ease),box-shadow 240ms var(--ease),opacity 240ms var(--ease),transform var(--t) var(--ease)}
+.dock-btns #stop{width:112px}
+.dock-btns #run{width:164px}
+.dock-btns button.morph{color:transparent!important}
+.dock-btns button[data-role="go"]{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);box-shadow:0 2px 8px rgba(14,124,134,.35)}
+.dock-btns button[data-role="go"]:disabled{box-shadow:none}
+.dock-btns button[data-role="go"]:not(:disabled):hover{box-shadow:0 4px 14px rgba(14,124,134,.45)}
+.dock-btns button[data-role="stop"],.dock-btns button[data-role="edit"]{background:transparent;border-color:var(--accent);color:var(--accent)}
+.dock-btns button[data-role="stop"]:not(:disabled),.dock-btns button[data-role="halt"]{background:transparent;border-color:var(--bad);color:var(--bad)}
+.dock-btns button[data-role="arm"]{background:transparent;border-color:var(--run);color:var(--run)}
+.dock-btns button[data-ic="play"]{--ic:var(--ic-play)}
+.dock-btns button[data-ic="stop"]{--ic:var(--ic-stop)}
+.dock-btns button[data-ic="pen"]{--ic:var(--ic-pen)}
+.dock-btns button[data-ic="retry"]{--ic:var(--ic-retry)}
+#fill{transition:width 320ms var(--ease),background-color 360ms var(--ease),opacity 160ms var(--ease)}
+.dock[data-mode="done"] #fill,.dock[data-mode="again"] #fill{background:var(--ok)}
 .dock[data-mode="failed"] #fill{background:var(--run)}
-.dock[data-mode="done"] #count{color:var(--ok)}
-.dock[data-mode="failed"] #count{color:var(--run)}
-.dock[data-mode="done"] #run{background:transparent;border-color:transparent;color:var(--ok);opacity:1;cursor:default;box-shadow:none;--ic:var(--ic-done)}
-.dock[data-mode="done"] #run:active{transform:none}
-.dock[data-mode="failed"] #run{--ic:var(--ic-retry)}
-/* Run → Done and Stop → Edit morph in place: the button keeps its shape while fill, border and colour change; label and icon fade out and back in. */
-.dock-btns #run,.dock-btns #stop{transition:background-color 300ms var(--ease),border-color 300ms var(--ease),color 160ms var(--ease),box-shadow 300ms var(--ease),opacity 300ms var(--ease)}
-#run.morph,#stop.morph{color:transparent!important}
-/* Fixed slot widths so the progress bar keeps its length when labels change. */
-.dock-btns #stop{width:112px;justify-content:center}
-.dock-btns #run{width:156px;min-width:0!important;justify-content:center;white-space:nowrap}
-#count{min-width:17ch}
-@media (max-width:620px){.dock-btns #stop,.dock-btns #run{width:auto;flex:1}#count{min-width:0}}
-.dock[data-mode="done"] #stop,.dock[data-mode="failed"] #stop{border-color:var(--accent);color:var(--accent);opacity:1;cursor:pointer;--ic:var(--ic-pen)}
+.dock #count[data-tone="bad"],.dock #status[data-tone="bad"]{color:var(--bad)}
+.dock #count[data-tone="ok"],.dock #status[data-tone="ok"]{color:var(--ok)}
+.dock #count[data-tone="warn"],.dock #status[data-tone="warn"]{color:var(--run)}
+.dock .swap{animation:lu-fade 180ms var(--ease)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:620px){.dock-btns #stop,.dock-btns #run{width:auto;flex:1 1 0}}
+/* Two lines in the middle: status/error on the left and the count on the right, above a full-width progress bar. */
+.dock-mid{gap:7px}
+.dock-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;height:18px;font-size:13px;line-height:18px}
+.dock-top #status{flex:1;min-width:0;margin:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:13px;min-height:0;animation:none}
+.dock-top #status.swap{animation:lu-fade 180ms var(--ease)}
+.dock-top #count{min-width:0}
 /* Collapsible inputs: one summary line (prompt first line, list count, Edit) in place of the Prompt and List boxes. */
 .inputs{display:flex;flex-direction:column;min-width:0}
 .in-sum{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;grid-template-areas:"pk pv lk lv ed";align-items:center;gap:8px 14px;width:100%;margin:0;text-align:left;font:15px/1.5 var(--font-body);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px;cursor:pointer}
@@ -396,14 +406,14 @@ WEG</textarea>
 <div class="dock" id="dock" data-mode="ready">
   <div class="dock-in">
     <div class="dock-mid">
-      <div class="progress"><div class="bar"><i id="fill"></i></div><span id="count">0 / 0</span></div>
-      <div class="statusline"><p id="status" role="status"></p><button id="reload" class="mini" type="button" hidden>Load models again</button></div>
+      <div class="dock-top"><span id="status"></span><span id="count">0 / 0</span></div>
+      <div class="progress"><div class="bar"><i id="fill"></i></div></div>
     </div>
     <div class="btns dock-btns">
-      <button id="retry" class="ic i-retry" type="button" hidden>Retry failed</button>
-      <button id="stop" class="ic i-stop" type="button" disabled>Stop</button>
-      <button id="run" class="primary ic i-play" type="button" disabled>Run</button>
+      <button id="stop" class="ic" type="button">Edit</button>
+      <button id="run" class="ic" type="button" disabled>Run</button>
     </div>
+    <span id="live" class="sr" role="status" aria-live="polite"></span>
   </div>
 </div>
 
@@ -431,7 +441,7 @@ WEG</textarea>
       </ul></div>
     <div><h3>Results</h3>
       <p>One row per line, with an icon for its state (queued, running, done, error, stopped). A row opens the full output; its sources and the prompt sent are folded below it. After Run, the prompt and list fold into one line; Edit opens them again. In the result window, the ‹ › buttons next to Copy output (or the left and right arrow keys) move between rows. Copy table gives tab-separated text for spreadsheets; Download CSV and Download Excel save a file (Excel cells hold at most 32,767 characters; longer outputs are cut there). </p>
-      <p>The two buttons at the bottom right change with the run. Ready: Stop and Run. After Stop: Continue runs only the rows that did not finish. When a run ends: Edit and Done, or Edit and Retry failed if some rows failed (Retry failed runs only those rows). Edit brings Run back to run everything again; changing the prompt, list or a setting also brings Run back.</p></div>
+      <p>Bottom bar: Edit on the left opens the prompt and list. The right button follows the run: Run; Stop while running; Continue after a stop (only the lines that did not finish); Retry failed (only the failed lines); Run again after a finished run, once you press Edit or change a setting. Lines that already have a result are not sent again unless you choose Run again; new lines added to the list run on their own. The line above the bar shows the state or a short error, and the count.</p></div>
     <div><h3>Clear</h3>
       <p>Clear, at the top, erases everything Luper saved in this browser (API keys, prompt, list, settings) and resets the page to the defaults. Light or dark mode is kept. It asks for a second click (Confirm clear) first.</p></div>
     <div><h3>Errors</h3>
@@ -570,7 +580,7 @@ WEG</textarea>
 <script src="vendor/purify.min.js"></script>
 <script>
 (function(){
-  var VERSION = '2.9.1';
+  var VERSION = '2.10.0';
   var ARTIFACT_URL = 'https://claude.ai/artifact/6CdEp8Fs8bYxJ44ityHfzN';
   var $ = function(id){ return document.getElementById(id); };
   $('ver').textContent = VERSION;
@@ -773,7 +783,6 @@ WEG</textarea>
     if (text != null) n.textContent = text;
     return n;
   }
-  function setStatus(t, bad){ var st = $('status'); if (st.textContent !== (t || '')){ st.style.animation = 'none'; void st.offsetWidth; st.style.animation = ''; } st.textContent = t || ''; st.dataset.tone = bad ? 'bad' : ''; }
   function store(k, v){
     try {
       if (v === undefined) return localStorage.getItem(k);
@@ -803,21 +812,7 @@ WEG</textarea>
   function currentModel(){ var list = models[pid()] || []; return list.filter(function(m){ return m.id === $('model').value; })[0]; }
   function ready(){ var p = prov(); return !!(p && (p.noKey ? sample : keys[pid()]) && currentModel()); }
 
-  function refresh(){
-    var total = rows.length, ok = 0, bad = 0, failed = 0, left = 0;
-    rows.forEach(function(r){ if (r.s === 'done') ok++; else if (r.s === 'error') { bad++; failed++; } else if (retryable(r)) { bad++; left++; } });
-    // Rows stopped or never sent count as "left", not as finished or failed.
-    $('count').textContent = (ok + failed) + ' / ' + total + (failed ? ' · ' + failed + ' failed' : '') + (left ? ' · ' + left + ' left' : '');
-    $('fill').style.width = (total ? ((ok + failed) / total * 100) : 0) + '%';
-    $('run').disabled = running || finishing || !ready() || mode === 'done';
-    $('stop').disabled = !running && mode !== 'done' && mode !== 'failed';
-    $('retry').hidden = true;
-    $('copyAll').disabled = running || !ok;
-    $('csv').disabled = running || !ok;
-    $('xlsx').disabled = running || !ok;
-    ['provider', 'key', 'remember', 'model', 'effort', 'web', 'conc'].forEach(function(id){ $(id).disabled = running; });
-    if (openRow) fillDialog(openRow);
-  }
+  function refresh(){ paint(); }
   function setRow(r, s, chip){ r.s = s; r.li.dataset.s = s; r.chip.textContent = chip; if (openRow === r) fillDialog(r); }
   function setAns(r, text){
     r.text = text || '';
@@ -873,21 +868,21 @@ WEG</textarea>
   var loadSeq = 0;
   async function loadModels(){
     var id = pid(), p = prov(), seq = ++loadSeq;
-    $('reload').hidden = true;
+    modelsFailed = false;
     if (!p.noKey && !keys[id]){ models[id] = []; fillModels(); setStatus(''); return; }
     if (models[id] && models[id].length){ fillModels(); setStatus(''); return; }
-    setStatus('Loading ' + p.name + ' models.');
+    setStatus('Loading ' + p.name + ' models.', false, 'Loading models…');
     try {
       var list = await p.list(keys[id]);
       if (seq !== loadSeq) return;
       models[id] = list;
       fillModels();
-      setStatus(list.length ? '' : 'No models returned for this key.', !list.length);
+      setStatus(list.length ? '' : 'No models returned for this key.', !list.length, 'No models');
     } catch (e){
       if (seq !== loadSeq) return;
       models[id] = []; fillModels();
-      setStatus(e.message || 'Models could not be loaded.', true);
-      $('reload').hidden = false;
+      modelsFailed = true;
+      setStatus(e.message || 'Models could not be loaded.', true, SHORT[e.kind] || 'Models not loaded');
     }
   }
   function saveKey(){
@@ -915,7 +910,6 @@ WEG</textarea>
   });
   $('model').addEventListener('change', function(){ store('lu:model:' + pid(), $('model').value); refresh(); });
   $('effort').addEventListener('change', function(){ store('lu:effort:' + pid(), $('effort').value); });
-  $('reload').addEventListener('click', function(){ models[pid()] = null; loadModels(); });
 
   // ---------- dialog ----------
   function fillDialog(r){
@@ -987,6 +981,9 @@ WEG</textarea>
 
   // ---------- result list ----------
   function render(names, tpl){
+    // Lines that already have a result for this same prompt keep it; only the others will be sent.
+    var pool = {};
+    rows.forEach(function(r){ if (r.tpl === tpl && r.s === 'done') (pool[r.name] = pool[r.name] || []).push(r); });
     var list = $('results');
     list.textContent = ''; list.hidden = false;
     rows = names.map(function(name, i){
@@ -1000,8 +997,10 @@ WEG</textarea>
       btn.append(el('span', 'num', num), main, chip);
       li.appendChild(btn);
       list.appendChild(li);
-      var r = { num: num, name: name, prompt: buildPrompt(tpl, name), li: li, chip: chip, preview: preview, text: '', err: '', sources: [], s: 'pending' };
+      var r = { num: num, name: name, tpl: tpl, prompt: buildPrompt(tpl, name), li: li, chip: chip, preview: preview, text: '', err: '', sources: [], s: 'pending' };
       li.dataset.s = 'pending';
+      var old = pool[name] && pool[name].shift();
+      if (old){ r.text = old.text; r.sources = old.sources; r.s = 'done'; li.dataset.s = 'done'; chip.textContent = old.chip.textContent; preview.textContent = plain(old.text); }
       btn.addEventListener('click', function(){ openDialog(r); });
       return r;
     });
@@ -1029,7 +1028,7 @@ WEG</textarea>
         setAns(r, e.partial || '');
         setRow(r, 'error', e.kind === 'model' ? 'model unavailable' : e.kind === 'limit' ? 'limit' : e.kind === 'auth' ? 'key rejected' : 'error');
         if (e.fatal && !halted){
-          halted = true; setStatus(e.message, true);
+          halted = true; setStatus(e.message, true, SHORT[e.kind]);
           live.forEach(function(x){ if (x !== c) x.abort(); });
         }
       }
@@ -1048,12 +1047,11 @@ WEG</textarea>
       web: !$('webWrap').hidden && $('web').checked,
       conc: Math.max(1, Math.min(5, parseInt($('conc').value, 10) || 1))
     };
-    setMode('ready', true);
-    running = true; halted = false; userStopped = false;
-    setStatus('');
+    running = true; halted = false; userStopped = false; again = false; disarm(true); msg = null;
     targets.forEach(function(r){ r.err = ''; setAns(r, ''); setRow(r, 'pending', 'queued'); });
-    refresh();
-    var queue = targets.slice(), t0 = performance.now();
+    document.dispatchEvent(new Event('lu:run'));
+    paint();
+    var queue = targets.slice();
     async function worker(){
       while (queue.length && !halted){ await callOne(queue.shift(), opts); }
     }
@@ -1062,62 +1060,179 @@ WEG</textarea>
     await Promise.all(ws);
     queue.forEach(function(r){ setRow(r, 'skipped', 'not run'); });
     running = false;
-    refresh();
-    var stopped = targets.some(function(r){ return r.s === 'stopped'; });
-    var left = rows.filter(retryable).length;
-    if (!halted && !stopped){
-      // Let the progress bar finish filling, then Run becomes Done (or Retry failed) and Stop becomes Edit.
-      setStatus(''); finishing = true; refresh();
-      setTimeout(function(){ if (finishing && !running) setMode(left ? 'failed' : 'done'); else { finishing = false; refresh(); } }, 420);
-    } else {
-      // No "Stopped." line: Continue and the "left" count already say it, and the extra line would push the bar off centre.
-      if (!halted || userStopped) setStatus('');
-      // Stopped (or halted by a usage limit): Run becomes Continue for the rows that did not finish.
-      setMode(left ? 'stopped' : 'ready');
-    }
+    var clean = !halted && !targets.some(function(r){ return r.s === 'stopped'; });
+    if (clean && !reduced()){
+      // Let the fill reach 100% before the buttons change role.
+      finishing = true; paint();
+      setTimeout(function(){ finishing = false; paint(); }, 420);
+    } else paint();
   }
 
-  // ---------- finished state of the bottom bar ----------
-  // Run turns into Done: the button shrinks and fades out, then comes back as Done with a pop and the tick drawing in.
-  // Morph: hide label and icon, change state (fill/border/colour animate by CSS), then let the new label fade in.
-  function swapRun(apply){
-    var bs = [$('run'), $('stop')];
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches){ apply(); return; }
-    bs.forEach(function(b){ b.classList.add('morph'); });
-    clearTimeout(swapRun.t);
-    swapRun.t = setTimeout(function(){
-      apply();
-      swapRun.t = setTimeout(function(){ bs.forEach(function(b){ b.classList.remove('morph'); }); }, 140);
-    }, 160);
+  // ---------- bottom bar ----------
+  // The bar is derived from the data: which lines of the current list already have a result for the current prompt.
+  // ready: something new to run · running · stopped: unfinished lines · failed: only failed lines left
+  // done: everything finished (Run is not offered) · again: finished, but the user asked to run again (Edit, opened inputs, changed a setting)
+  // load: the model list could not be loaded.
+  var OPT = {"name":"Edit | Run-Stop toggle","layout":"top","modes":{"ready":[["Edit","pen","edit","idle"],["Run","play","go","canRun"]],"running":[["Edit","pen","edit","never"],["Stop","stop","halt","always"]],"stopped":[["Edit","pen","edit","idle"],["Continue","play","go","canRun"]],"failed":[["Edit","pen","edit","idle"],["Retry failed","retry","go","canRun"]],"done":[["Edit","pen","edit","idle"],["Run","play","go","never"]],"again":[["Edit","pen","edit","idle"],["Run again","retry","go","canRun"]],"load":[["Edit","pen","edit","idle"],["Load models","retry","go","always"]]}};
+  var msg = null, again = false, modelsFailed = false, armed = false, armT = null, painted = false;
+  function reduced(){ return matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  function setStatus(t, bad, short){
+    msg = t ? { text: t, bad: !!bad, short: short || t.replace(/\.$/, '') } : null;
+    $('live').textContent = t || '';
+    paint();
   }
-  // Bottom bar modes: ready (Stop | Run), stopped (Stop | Continue), done (Edit | Done), failed (Edit | Retry failed).
-  var LABELS = { ready: ['Stop', 'Run'], stopped: ['Stop', 'Continue'], done: ['Edit', 'Done'], failed: ['Edit', 'Retry failed'] };
-  function setMode(m, now){
-    if (m === mode && !finishing){ refresh(); return; }
-    var apply = function(){
-      mode = m; $('dock').dataset.mode = m;
-      $('stop').textContent = LABELS[m][0]; $('run').textContent = LABELS[m][1];
-      if (LABELS[m][0] === 'Edit') $('stop').title = 'Edit prompt or list'; else $('stop').removeAttribute('title');
-      finishing = false; refresh();
+  var SHORT = { auth: 'API key rejected', limit: 'Usage limit reached', model: 'Model not available', network: 'No connection' };
+  function plan(){
+    var tpl = $('prompt').value.trim(), names = parseList(), pool = {};
+    rows.forEach(function(r){ if (r.tpl === tpl) (pool[r.name] = pool[r.name] || []).push(r); });
+    var p = { tpl: tpl, names: names, total: names.length, ok: 0, failed: 0, left: 0, fresh: 0 };
+    names.forEach(function(nm){
+      var r = pool[nm] && pool[nm].shift();
+      if (!r) p.fresh++; else if (r.s === 'done') p.ok++; else if (r.s === 'error') p.failed++; else p.left++;
+    });
+    p.todo = p.total - p.ok;
+    return p;
+  }
+  function modeOf(p){
+    if (running || finishing) return 'running';
+    if (!p.tpl || !p.total) return 'ready';
+    if (p.todo === 0 && !again) return 'done';
+    if (modelsFailed) return 'load';
+    if (p.todo === 0) return 'again';
+    if (p.fresh) return 'ready';
+    if (p.left) return 'stopped';
+    return 'failed';
+  }
+  function hint(p){
+    if (!p.tpl) return 'Prompt is empty';
+    if (!p.total) return 'List is empty';
+    if (!prov().noKey && !keys[pid()]) return 'Enter an API key';
+    return '';
+  }
+  function txt(n, t, tone, kind){
+    if (n.dataset.kind !== kind && painted && !reduced()){ n.classList.remove('swap'); void n.offsetWidth; n.classList.add('swap'); }
+    n.dataset.kind = kind;
+    if (n.textContent !== t) n.textContent = t;
+    n.dataset.tone = tone || '';
+  }
+  function setBtn(b, spec, enabled, title){
+    var key = spec[0] + '|' + spec[2];
+    var props = function(){
+      b.disabled = !enabled; b.dataset.role = spec[2];
+      if (title) b.title = title; else b.removeAttribute('title');
     };
-    if (now === true || m === mode){ clearTimeout(swapRun.t); $('run').classList.remove('morph'); $('stop').classList.remove('morph'); apply(); }
-    else swapRun(apply);
+    if (b.dataset.key === key){ if (!b._pending) props(); else b._props = props; return; }
+    b.dataset.key = key;
+    var swap = function(){ b._pending = false; (b._props || props)(); b._props = null; b.textContent = spec[0]; b.dataset.ic = spec[1]; b.setAttribute('aria-label', spec[0]); };
+    clearTimeout(b._t); clearTimeout(b._t2); b._props = null;
+    if (!painted || reduced()){ b.classList.remove('morph'); swap(); return; }
+    // Same box, three calm steps: the label and icon fade out (110 ms); the role changes, so fill, border and
+    // colour transition (240 ms); the new label fades in once the fill is mostly there. The old role stays
+    // active until the swap, so a quick second click never triggers the new action.
+    b.classList.add('morph'); b._pending = true;
+    b._t = setTimeout(function(){
+      swap();
+      b._t2 = setTimeout(function(){ b.classList.remove('morph'); }, 120);
+    }, 110);
   }
-  function backToRun(){ if (mode !== 'ready' || finishing) setMode('ready'); }
-  // Opening the prompt and list after a finished run means "about to edit": Run comes back.
-  $('inSum').addEventListener('click', function(){ if (mode === 'done') backToRun(); });
-  ['prompt', 'lista'].forEach(function(id){ $(id).addEventListener('input', backToRun); });
-  ['provider', 'model', 'effort', 'web', 'conc', 'dedupe', 'key'].forEach(function(id){ $(id).addEventListener('change', backToRun); });
-  document.addEventListener('lu:clear', function(){ setMode('ready', true); });
-
-  function runAll(){
-    var tpl = $('prompt').value.trim();
-    var names = parseList();
-    if (!tpl){ setStatus('Prompt is empty.', true); return; }
-    if (!names.length){ setStatus('List is empty.', true); return; }
-    render(names, tpl);
-    start(rows);
+  // The fill only grows by animation; when it has to go back (a new run, a changed prompt) it fades out, resets and fades in.
+  var fillW = 0, fillFading = false;
+  function setFill(w){
+    var f = $('fill');
+    if (w < fillW - 0.5 && painted && !reduced() && !fillFading){
+      fillFading = true; f.style.opacity = '0';
+      setTimeout(function(){ f.style.transition = 'none'; f.style.width = fillW + '%'; void f.offsetWidth; f.style.transition = ''; f.style.opacity = ''; fillFading = false; }, 160);
+    } else if (!fillFading) f.style.width = w + '%';
+    fillW = w;
   }
+  function paint(){
+    var p = plan(), m = modeOf(p), busy = running || finishing;
+    mode = m; $('dock').dataset.mode = m;
+    // Count: from the rows while running, from the plan otherwise.
+    var ok = 0, failed = 0, left = 0, total = 0;
+    if (busy){ total = rows.length; rows.forEach(function(r){ if (r.s === 'done') ok++; else if (r.s === 'error') failed++; else if (r.s === 'stopped' || r.s === 'skipped') left++; }); }
+    else { total = p.total; ok = p.ok; failed = p.failed; left = p.left; }
+    setFill(total ? ((ok + failed) / total * 100) : 0);
+    var frac = (ok + failed) + ' / ' + total;
+    var h = busy ? '' : hint(p);
+    if (OPT.layout === 'top'){
+      var word = '', tone = '';
+      if (m === 'running') word = 'Running';
+      else if (m === 'stopped'){ word = 'Stopped · ' + left + ' left'; }
+      else if (m === 'failed'){ word = failed + ' failed'; tone = 'warn'; }
+      else if (m === 'done' || m === 'again'){ word = 'Finished'; tone = 'ok'; }
+      if (msg) txt($('status'), msg.short, msg.bad ? 'bad' : '', 'msg:' + msg.short);
+      else if (h) txt($('status'), h, '', 'hint:' + h);
+      else txt($('status'), word, tone, 'word:' + m);
+      $('status').title = msg ? msg.text : '';
+      txt($('count'), frac + (busy && failed ? ' · ' + failed + ' failed' : ''), (m === 'done' || m === 'again') ? 'ok' : '', 'count');
+    } else {
+      var c = $('count');
+      if (msg) txt(c, msg.short, msg.bad ? 'bad' : '', 'msg');
+      else if (h) txt(c, h, '', 'hint');
+      else txt(c, frac + (failed ? ' · ' + failed + ' failed' : '') + (left ? ' · ' + left + ' left' : ''), (m === 'done' || m === 'again') ? 'ok' : m === 'failed' ? 'warn' : '', 'count');
+      c.title = msg ? msg.text : '';
+    }
+    // Buttons.
+    var spec = OPT.modes[m];
+    var R = spec[1];
+    if (OPT.arm && m === 'done' && armed) R = ['Confirm', 'retry', 'arm', 'always'];
+    var canRun = !busy && ready() && !!p.tpl && p.total > 0;
+    var en = function(rule){ return rule === 'always' ? true : rule === 'never' ? false : rule === 'running' ? busy : rule === 'idle' ? !busy : canRun; };
+    setBtn($('stop'), spec[0], en(spec[0][3]), spec[0][2] === 'edit' ? 'Edit prompt or list' : '');
+    setBtn($('run'), R, en(R[3]),
+      m === 'done' && !OPT.arm ? 'All lines finished. Edit to run again.' :
+      m === 'again' ? 'Run every line again' : R[2] === 'arm' ? 'Click again to run every line again' : '');
+    if (m !== 'done') disarm(true);
+    // Rest of the page.
+    $('copyAll').disabled = $('csv').disabled = $('xlsx').disabled = running || !rows.some(function(r){ return r.s === 'done'; });
+    ['provider', 'key', 'remember', 'model', 'effort', 'web', 'conc'].forEach(function(id){ $(id).disabled = running; });
+    if (openRow) fillDialog(openRow);
+    painted = true;
+  }
+  function disarm(quiet){ if (!armed) return; armed = false; clearTimeout(armT); if (!quiet) paint(); }
+  function arm(){ armed = true; clearTimeout(armT); armT = setTimeout(function(){ disarm(); }, 4000); paint(); }
+  function stopRun(){ if (!running) return; halted = true; userStopped = true; live.forEach(function(c){ c.abort(); }); }
+  function go(all){
+    var p = plan();
+    if (running || !ready() || !p.tpl || !p.total) return;
+    var same = rows.length === p.names.length && rows.every(function(r, i){ return r.name === p.names[i] && r.tpl === p.tpl; });
+    if (!same) render(p.names, p.tpl);
+    var targets = all ? rows.slice() : rows.filter(function(r){ return r.s !== 'done'; });
+    if (targets.length) start(targets);
+  }
+  // Edit: open the prompt and list, put the cursor at the end of the list; after a finished run this offers Run again.
+  function edit(){
+    if (running) return;
+    if (mode === 'done') again = true;
+    disarm(true);
+    if (!$('inSum').hidden) $('inSum').click();
+    var l = $('lista'); l.focus(); l.setSelectionRange(l.value.length, l.value.length);
+    paint();
+  }
+  $('inSum').addEventListener('click', function(){ if (mode === 'done') again = true; disarm(true); paint(); });
+  ['prompt', 'lista'].forEach(function(id){ $(id).addEventListener('input', paint); });
+  $('dedupe').addEventListener('change', paint);
+  // A changed setting after a finished run means "run again with this"; after a stop it applies to Continue / Retry failed.
+  ['provider', 'model', 'effort', 'web', 'conc', 'key'].forEach(function(id){ $(id).addEventListener('change', function(){
+    if (mode === 'done') again = true;
+    if (msg && msg.bad && id !== 'conc' && id !== 'web' && id !== 'effort'){ msg = null; $('live').textContent = ''; }
+    paint();
+  }); });
+  document.addEventListener('lu:clear', function(){ again = false; disarm(true); msg = null; modelsFailed = false; $('live').textContent = ''; });
+  $('run').addEventListener('click', function(){
+    var role = $('run').dataset.role;
+    if (role === 'halt') return stopRun();
+    if (mode === 'load'){ models[pid()] = null; loadModels(); return; }
+    if (OPT.arm && mode === 'done'){ if (!armed) return arm(); disarm(true); return go(true); }
+    if (mode === 'again') return go(true);
+    if (mode === 'ready' || mode === 'stopped' || mode === 'failed') go(false);
+  });
+  $('stop').addEventListener('click', function(){
+    var role = $('stop').dataset.role;
+    if (role === 'stop') return stopRun();
+    if (role === 'edit') edit();
+  });
 
   // ---------- export ----------
   function table(){
@@ -1185,26 +1300,12 @@ WEG</textarea>
   }
 
   // ---------- events ----------
-  $('run').addEventListener('click', function(){
-    if (mode === 'stopped' || mode === 'failed') start(rows.filter(retryable));
-    else if (mode === 'ready') runAll();
-  });
-  $('stop').addEventListener('click', function(){
-    // After a run, this button is Edit: bring Run back, open the prompt and list and put the cursor in the list.
-    if (!running && (mode === 'done' || mode === 'failed')){
-      setMode('ready');
-      if (!$('inSum').hidden) $('inSum').click();
-      var l = $('lista'); l.focus(); l.setSelectionRange(l.value.length, l.value.length);
-      return;
-    }
-    halted = true; userStopped = true; live.forEach(function(c){ c.abort(); });
-  });
   $('copyAll').addEventListener('click', function(){ copyText(toTSV(), $('copyAll')); });
   var downloads = null;
   function saveFile(filename, blob){
     if (downloads){
       downloads.save({ filename: filename, data: blob }).catch(function(e){
-        if (!e || e.code !== 'declined') setStatus('Download failed.', true);
+        if (!e || e.code !== 'declined') { setStatus('Download failed.', true); setTimeout(function(){ if (msg && msg.text === 'Download failed.') setStatus(''); }, 4000); }
       });
       return;
     }
@@ -1277,9 +1378,7 @@ WEG</textarea>
   $('inSum').addEventListener('click', function(){ set(false); $('prompt').focus(); });
   document.addEventListener('lu:cleared', function(){ set(false); });
   $('inCollapse').addEventListener('click', function(){ set(true); $('inSum').focus(); });
-  $('run').addEventListener('click', function(){
-    if (!$('run').disabled && $('prompt').value.trim() && $('lista').value.trim()) set(true);
-  }, true);
+  document.addEventListener('lu:run', function(){ set(true); });
   set(false);
 })();
 </script>
