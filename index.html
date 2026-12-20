@@ -286,7 +286,13 @@ button.quiet:hover{color:var(--ink);text-decoration:underline}
 .dock.is-done #run{background:transparent;border-color:transparent;color:var(--ok);opacity:1;cursor:default;box-shadow:none;--ic:var(--ic-done)}
 .dock.is-done.has-failed #run{color:var(--muted)}
 .dock.is-done #run:active{transform:none}
-.dock.is-done #stop{display:none}
+.dock-btns #run{transition:background-color 260ms var(--ease),border-color 260ms var(--ease),color 260ms var(--ease),box-shadow 260ms var(--ease),opacity 140ms var(--ease),transform 140ms var(--ease)}
+#run.swap-out{opacity:0;transform:scale(.92)}
+#run.swap-out,#run.swap-in{transition-property:opacity,transform}
+@keyframes lu-pop-in{0%{opacity:0;transform:scale(.9)}60%{opacity:1;transform:scale(1.05)}100%{transform:scale(1)}}
+@keyframes lu-check{0%{transform:scale(0) rotate(-45deg)}70%{transform:scale(1.25) rotate(0)}100%{transform:scale(1)}}
+#run.swap-in{animation:lu-pop-in 320ms var(--ease)}
+.dock.is-done #run.swap-in::before{animation:lu-check 420ms var(--ease) 60ms both}
 /* Collapsible inputs: one summary line (prompt first line, list count, Edit) in place of the Prompt and List boxes. */
 .inputs{display:flex;flex-direction:column;min-width:0}
 .in-sum{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;grid-template-areas:"pk pv lk lv ed";align-items:center;gap:8px 14px;width:100%;margin:0;text-align:left;font:15px/1.5 var(--font-body);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px;cursor:pointer}
@@ -421,7 +427,7 @@ WEG</textarea>
       </ul></div>
     <div><h3>Results</h3>
       <p>One row per line, with an icon for its state (queued, running, done, error, stopped). A row opens the full output; its sources and the prompt sent are folded below it. After Run, the prompt and list fold into one line; Edit opens them again. In the result window, the ‹ › buttons next to Copy output (or the left and right arrow keys) move between rows. Copy table gives tab-separated text for spreadsheets; Download CSV and Download Excel save a file (Excel cells hold at most 32,767 characters; longer outputs are cut there). Retry failed sends only the rows that failed or did not run.</p>
-      <p>When a run ends, the progress bar turns green (amber if rows failed), Stop is hidden and Run shows "Done", so a finished run is not started again by accident. Any change to the prompt, list or settings brings Run back.</p></div>
+      <p>When a run ends, the progress bar turns green (amber if rows failed) and Run shows "Done", so a finished run is not started again by accident. Any change to the prompt, list or settings brings Run back.</p></div>
     <div><h3>Clear</h3>
       <p>Clear, at the top, erases everything Luper saved in this browser (API keys, prompt, list, settings, theme) and resets the page to the defaults. It asks for a second click (Confirm clear) first.</p></div>
     <div><h3>Errors</h3>
@@ -560,7 +566,7 @@ WEG</textarea>
 <script src="vendor/purify.min.js"></script>
 <script>
 (function(){
-  var VERSION = '2.7.3';
+  var VERSION = '2.7.4';
   var ARTIFACT_URL = 'https://claude.ai/artifact/6CdEp8Fs8bYxJ44ityHfzN';
   var $ = function(id){ return document.getElementById(id); };
   $('ver').textContent = VERSION;
@@ -1059,15 +1065,31 @@ WEG</textarea>
   }
 
   // ---------- finished state of the bottom bar ----------
+  // Run turns into Done: the button shrinks and fades out, then comes back as Done with a pop and the tick drawing in.
+  function swapRun(apply){
+    var b = $('run');
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches){ apply(); return; }
+    b.classList.remove('swap-in'); b.classList.add('swap-out');
+    clearTimeout(swapRun.t);
+    swapRun.t = setTimeout(function(){
+      apply();
+      b.classList.remove('swap-out'); void b.offsetWidth; b.classList.add('swap-in');
+      swapRun.t = setTimeout(function(){ b.classList.remove('swap-in'); }, 520);
+    }, 150);
+  }
   function showDone(){
     var bad = rows.filter(retryable).length;
-    $('dock').classList.toggle('has-failed', !!bad);
-    $('dock').classList.add('is-done');
-    $('run').textContent = 'Done'; $('run').disabled = true;
+    swapRun(function(){
+      $('dock').classList.toggle('has-failed', !!bad);
+      $('dock').classList.add('is-done');
+      $('run').textContent = 'Done'; $('run').disabled = true;
+    });
   }
   function hideDone(){
     if (finishing){ finishing = false; }
-    if ($('dock').classList.contains('is-done')){ $('dock').classList.remove('is-done', 'has-failed'); $('run').textContent = 'Run'; }
+    if ($('dock').classList.contains('is-done')){
+      swapRun(function(){ $('dock').classList.remove('is-done', 'has-failed'); $('run').textContent = 'Run'; refresh(); });
+    }
     refresh();
   }
   ['prompt', 'lista'].forEach(function(id){ $(id).addEventListener('input', hideDone); });
