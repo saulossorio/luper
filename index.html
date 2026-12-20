@@ -12,6 +12,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{
+  --chev:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%235b6b78%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m7%2010%205%205%205-5%22%2F%3E%3C%2Fsvg%3E");
   --bg:#f2f5f7; --card:#ffffff; --ink:#14202b; --muted:#5b6b78; --line:#d8e0e6;
   --accent:#0e7c86; --accent-ink:#ffffff; --run:#b7791f; --ok:#2f855a; --bad:#b83232;
   --font-body:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
@@ -20,12 +21,14 @@
 }
 @media (prefers-color-scheme: dark){
   :root:not([data-theme="light"]){
+    --chev:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2393a4b1%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m7%2010%205%205%205-5%22%2F%3E%3C%2Fsvg%3E");
     --bg:#10171d; --card:#18222b; --ink:#e4ebf0; --muted:#93a4b1; --line:#2a3a47;
     --accent:#3fb6c0; --accent-ink:#06191c; --run:#e0a84a; --ok:#58c08a; --bad:#ee7a7a;
     color-scheme:dark;
   }
 }
 :root[data-theme="dark"]{
+  --chev:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2393a4b1%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22m7%2010%205%205%205-5%22%2F%3E%3C%2Fsvg%3E");
   --bg:#10171d; --card:#18222b; --ink:#e4ebf0; --muted:#93a4b1; --line:#2a3a47;
   --accent:#3fb6c0; --accent-ink:#06191c; --run:#e0a84a; --ok:#58c08a; --bad:#ee7a7a;
   color-scheme:dark;
@@ -61,7 +64,9 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .mini{font-size:12px;padding:5px 12px;border-radius:999px}
 .field{display:flex;flex-direction:column;gap:4px;min-width:0;margin:0}
 .lbl{font-size:12.5px;font-weight:500;color:var(--muted)}
-.field select,.field input[type=password]{width:100%;min-width:0;height:38px;font:14px var(--font-body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:0 12px}
+.field select,.field input[type=password]{width:100%;min-width:0;height:38px;font:14px var(--font-body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:0 12px}
+/* Selects drawn by the page (Safari ignores border-radius on native selects). */
+.field select{-webkit-appearance:none;appearance:none;padding-right:36px;background:var(--chev) right 12px center/16px 16px no-repeat,var(--bg);cursor:pointer}
 .field input[type=password]{font-family:var(--font-mono)}
 .field select:disabled,.field input:disabled{opacity:.6}
 .check{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--ink);cursor:pointer;min-height:36px}
@@ -488,7 +493,7 @@ Cacau Show</textarea>
 <script src="vendor/purify.min.js"></script>
 <script>
 (function(){
-  var VERSION = '2.4.4';
+  var VERSION = '2.4.5';
   var ARTIFACT_URL = 'https://claude.ai/artifact/6CdEp8Fs8bYxJ44ityHfzN';
   var $ = function(id){ return document.getElementById(id); };
   $('ver').textContent = VERSION;
