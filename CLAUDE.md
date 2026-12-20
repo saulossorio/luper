@@ -2,12 +2,17 @@
 
 One static page (`index.html` + `vendor/`) that sends one prompt per list line to Anthropic, OpenAI or Gemini from the browser, with the user's own API key. No server, no build step.
 
-## Two copies, always both
-Every change goes to both:
-1. **GitHub Pages** — commit and push to `main` (repo `saulossorio/luper`); wait until https://saulossorio.github.io/luper/ serves the new version before reporting.
-2. **claude.ai artifact** — https://claude.ai/artifact/6CdEp8Fs8bYxJ44ityHfzN. Publish a copy of `index.html` **without the Content-Security-Policy meta line**, with `vendor/marked.min.js` and `vendor/purify.min.js` as files. Keep its capabilities (`sample` with web search, `downloads`).
+## Two copies, always both (no automatic sync)
+The claude.ai artifact does **not** follow GitHub. Every change, however small, goes to both, with the same version:
 
-Bump `VERSION` in `index.html` (semver) on every change and report "published as X.Y.Z".
+1. Bump `VERSION` in `index.html` (semver). Update README.md / Help text if behaviour changed.
+2. **GitHub Pages:** commit and push to `main` (repo `saulossorio/luper`, author = GitHub noreply address). Wait until `curl -s https://saulossorio.github.io/luper/ | grep "VERSION = 'X.Y.Z'"` matches before reporting.
+3. **claude.ai artifact** https://claude.ai/artifact/6CdEp8Fs8bYxJ44ityHfzN:
+   - Build the copy: `grep -v 'http-equiv="Content-Security-Policy"' index.html > <scratch>/luper.html` (the CSP meta line breaks the artifact runtime).
+   - In a new conversation, first `Artifact read` that URL (a publish to an artifact not read in the conversation is refused), then publish with `url` = that link, `file_path` = the copy, and `files` = `{"vendor/marked.min.js": ..., "vendor/purify.min.js": ...}`.
+   - Omit `capabilities` so the stored ones carry forward (`sample` with `webSearch: true`, `downloads`). Never pass `{}`.
+4. **Verify sync:** `Artifact read` the URL, strip the runtime wrapper, and compare with `index.html` minus the CSP line; both must show the same `VERSION`.
+5. Report "published as X.Y.Z" (both copies).
 
 ## How the page decides the access mode
 If `window.claude.use` exists (opened as a claude.ai artifact), the provider "Claude (claude.ai account)" is added and selected by default; requests use `claude.use('sample')` with `cache: false`, and CSV/Excel go through `claude.use('downloads')`. Otherwise only the API-key providers appear. The provider choice is stored only when the user changes it (`lu:prov`).

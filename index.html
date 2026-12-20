@@ -402,7 +402,7 @@ WEG</textarea>
     <div><h3>Results</h3>
       <p>One row per line, with an icon for its state (queued, running, done, error, stopped). A row opens the full output; its sources and the prompt sent are folded below it. After Run, the prompt and list fold into one line; Edit opens them again. In the result window, Previous and Next (or the left and right arrow keys) move between rows. Copy table gives tab-separated text for spreadsheets; Download CSV and Download Excel save a file (Excel cells hold at most 32,767 characters; longer outputs are cut there). Retry failed sends only the rows that failed or did not run.</p></div>
     <div><h3>Clear</h3>
-      <p>Clear, at the top, erases everything Luper saved in this browser (API keys, prompt, list, settings, theme) and reloads with the defaults. It asks for a second click (Confirm clear) first.</p></div>
+      <p>Clear, at the top, erases everything Luper saved in this browser (API keys, prompt, list, settings, theme) and resets the page to the defaults. It asks for a second click (Confirm clear) first.</p></div>
     <div><h3>Errors</h3>
       <p>A rejected key, a usage limit or an unavailable model stops the run. No other model is used in place of the selected one.</p></div>
     <div><h3>Accuracy</h3>
@@ -539,7 +539,7 @@ WEG</textarea>
 <script src="vendor/purify.min.js"></script>
 <script>
 (function(){
-  var VERSION = '2.6.3';
+  var VERSION = '2.6.4';
   var ARTIFACT_URL = 'https://claude.ai/artifact/6CdEp8Fs8bYxJ44ityHfzN';
   var $ = function(id){ return document.getElementById(id); };
   $('ver').textContent = VERSION;
