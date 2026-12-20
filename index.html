@@ -54,9 +54,9 @@ h2{margin:0;font-size:13px;font-weight:600;text-transform:uppercase;letter-spaci
 /* List box: one item per row, every other row faintly shaded (rows are 21px). */
 .card textarea#lista{white-space:pre;overflow-x:auto;line-height:21px;background:linear-gradient(to bottom,color-mix(in srgb,var(--line) 38%,transparent) 21px,transparent 21px) 0 12px/100% 42px local,var(--bg)}
 /* {item} in colour: the textarea text is transparent and a backdrop with the same metrics draws the text, with {item} marked. */
-.hl{position:relative;display:grid}
-.hl>*{grid-area:1/1}
-.hl-back{margin:0;border:1px solid transparent;border-radius:12px;padding:12px 14px;font:14px/1.5 var(--font-mono);white-space:pre-wrap;overflow-wrap:break-word;color:var(--ink);overflow:hidden;pointer-events:none;background:var(--bg)}
+.hl{position:relative;display:flex}
+.hl>textarea{flex:1}
+.hl-back{position:absolute;inset:0;margin:0;border:1px solid transparent;border-radius:12px;padding:12px 14px;font:14px/1.5 var(--font-mono);white-space:pre-wrap;overflow-wrap:break-word;color:var(--ink);overflow:hidden;pointer-events:none;background:var(--bg)}
 .card .hl textarea#prompt{position:relative;background:transparent;color:transparent;caret-color:var(--ink);resize:vertical}
 .card .hl textarea#prompt::selection{background:color-mix(in srgb,var(--accent) 30%,transparent);color:transparent}
 .hl-back mark.it{background:none;color:var(--accent)}
@@ -248,6 +248,15 @@ body{padding-bottom:var(--dock-h,72px)}
 .layout{display:grid;grid-template-columns:300px minmax(0,1fr);gap:20px;align-items:start}
 .side{position:sticky;top:16px;max-height:calc(100vh - 32px - var(--dock-h,72px));overflow:auto;border-radius:16px}
 .col{display:flex;flex-direction:column;gap:16px;min-width:0}
+/* Desktop: the page itself does not scroll; the right column does, so folding or long results never move the sidebar. */
+@media (min-width:861px){
+  html,body{height:100%}
+  body{overflow:hidden;padding-bottom:0}
+  .wrap{height:100%;padding-bottom:calc(var(--dock-h,72px) + 16px);box-sizing:border-box}
+  .layout{flex:1;min-height:0;align-items:stretch}
+  .side{position:static;max-height:none;align-self:start;max-height:100%}
+  .col{overflow-y:auto;min-height:0;padding-right:4px;margin-right:-4px;padding-bottom:8px}
+}
 .panels{grid-template-columns:1fr 1fr}
 .results:has(#results[hidden]){display:none!important}
 .in-open{display:flex;flex-direction:column;gap:6px}
@@ -566,7 +575,7 @@ WEG</textarea>
 <script src="vendor/purify.min.js"></script>
 <script>
 (function(){
-  var VERSION = '2.7.4';
+  var VERSION = '2.7.5';
   var ARTIFACT_URL = 'https://claude.ai/artifact/6CdEp8Fs8bYxJ44ityHfzN';
   var $ = function(id){ return document.getElementById(id); };
   $('ver').textContent = VERSION;
@@ -1310,7 +1319,7 @@ WEG</textarea>
 (function(){
   var ta = document.getElementById('prompt'), bk = document.getElementById('promptBack');
   function esc(t){ return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
-  function draw(){ bk.innerHTML = esc(ta.value).replace(/\{item\}/g, '<mark class="it">{item}</mark>') + '\n'; bk.scrollTop = ta.scrollTop; bk.style.height = ta.offsetHeight + 'px'; }
+  function draw(){ bk.innerHTML = esc(ta.value).replace(/\{item\}/g, '<mark class="it">{item}</mark>') + '\n'; bk.scrollTop = ta.scrollTop; }
   ta.addEventListener('input', draw);
   ta.addEventListener('scroll', function(){ bk.scrollTop = ta.scrollTop; });
   if (window.ResizeObserver) new ResizeObserver(draw).observe(ta);
