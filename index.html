@@ -288,19 +288,22 @@ button.quiet:hover{color:var(--ink);text-decoration:underline}
 /* Finished run: the bar turns into a compact summary (green line on top); New run, an edit or Clear brings the normal bar back. */
 /* Finished run: the progress fill turns green at 100% and Run changes state. */
 #fill{transition:width 320ms var(--ease),background-color 360ms var(--ease)}
-.dock.is-done #fill{background:var(--ok)}
-.dock.is-done.has-failed #fill{background:var(--run)}
-.dock.is-done #count{color:var(--ok)}
-.dock.is-done.has-failed #count{color:var(--run)}
-.dock.is-done #run{background:transparent;border-color:transparent;color:var(--ok);opacity:1;cursor:default;box-shadow:none;--ic:var(--ic-done)}
-.dock.is-done.has-failed #run{color:var(--muted)}
-.dock.is-done #run:active{transform:none}
+.dock[data-mode="done"] #fill{background:var(--ok)}
+.dock[data-mode="failed"] #fill{background:var(--run)}
+.dock[data-mode="done"] #count{color:var(--ok)}
+.dock[data-mode="failed"] #count{color:var(--run)}
+.dock[data-mode="done"] #run{background:transparent;border-color:transparent;color:var(--ok);opacity:1;cursor:default;box-shadow:none;--ic:var(--ic-done)}
+.dock[data-mode="done"] #run:active{transform:none}
+.dock[data-mode="failed"] #run{--ic:var(--ic-retry)}
 /* Run → Done and Stop → Edit morph in place: the button keeps its shape while fill, border and colour change; label and icon fade out and back in. */
 .dock-btns #run,.dock-btns #stop{transition:background-color 300ms var(--ease),border-color 300ms var(--ease),color 160ms var(--ease),box-shadow 300ms var(--ease),opacity 300ms var(--ease)}
 #run.morph,#stop.morph{color:transparent!important}
 /* Fixed slot widths so the progress bar keeps its length when labels change. */
-.dock-btns #stop{min-width:112px;justify-content:center}
-.dock.is-done #stop{border-color:var(--accent);color:var(--accent);opacity:1;cursor:pointer;--ic:var(--ic-pen)}
+.dock-btns #stop{width:112px;justify-content:center}
+.dock-btns #run{width:156px;min-width:0!important;justify-content:center;white-space:nowrap}
+#count{min-width:17ch}
+@media (max-width:620px){.dock-btns #stop,.dock-btns #run{width:auto;flex:1}#count{min-width:0}}
+.dock[data-mode="done"] #stop,.dock[data-mode="failed"] #stop{border-color:var(--accent);color:var(--accent);opacity:1;cursor:pointer;--ic:var(--ic-pen)}
 /* Collapsible inputs: one summary line (prompt first line, list count, Edit) in place of the Prompt and List boxes. */
 .inputs{display:flex;flex-direction:column;min-width:0}
 .in-sum{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;grid-template-areas:"pk pv lk lv ed";align-items:center;gap:8px 14px;width:100%;margin:0;text-align:left;font:15px/1.5 var(--font-body);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px;cursor:pointer}
@@ -390,7 +393,7 @@ WEG</textarea>
 </div>
 </div>
 
-<div class="dock" id="dock">
+<div class="dock" id="dock" data-mode="ready">
   <div class="dock-in">
     <div class="dock-mid">
       <div class="progress"><div class="bar"><i id="fill"></i></div><span id="count">0 / 0</span></div>
@@ -427,8 +430,8 @@ WEG</textarea>
         <li>Concurrent requests: requests running at the same time. Starts at 1; more is faster but reaches usage limits sooner.</li>
       </ul></div>
     <div><h3>Results</h3>
-      <p>One row per line, with an icon for its state (queued, running, done, error, stopped). A row opens the full output; its sources and the prompt sent are folded below it. After Run, the prompt and list fold into one line; Edit opens them again. In the result window, the ‹ › buttons next to Copy output (or the left and right arrow keys) move between rows. Copy table gives tab-separated text for spreadsheets; Download CSV and Download Excel save a file (Excel cells hold at most 32,767 characters; longer outputs are cut there). Retry failed sends only the rows that failed or did not run.</p>
-      <p>When a run ends, the progress bar turns green (amber if rows failed) and Run shows "Done", so a finished run is not started again by accident, and Stop becomes Edit, which brings Run back and opens the prompt and list. Any change to the prompt, list or settings brings Run back.</p></div>
+      <p>One row per line, with an icon for its state (queued, running, done, error, stopped). A row opens the full output; its sources and the prompt sent are folded below it. After Run, the prompt and list fold into one line; Edit opens them again. In the result window, the ‹ › buttons next to Copy output (or the left and right arrow keys) move between rows. Copy table gives tab-separated text for spreadsheets; Download CSV and Download Excel save a file (Excel cells hold at most 32,767 characters; longer outputs are cut there). </p>
+      <p>The two buttons at the bottom right change with the run. Ready: Stop and Run. After Stop: Continue runs only the rows that did not finish. When a run ends: Edit and Done, or Edit and Retry failed if some rows failed (Retry failed runs only those rows). Edit brings Run back to run everything again; changing the prompt, list or a setting also brings Run back.</p></div>
     <div><h3>Clear</h3>
       <p>Clear, at the top, erases everything Luper saved in this browser (API keys, prompt, list, settings) and resets the page to the defaults. Light or dark mode is kept. It asks for a second click (Confirm clear) first.</p></div>
     <div><h3>Errors</h3>
@@ -567,12 +570,12 @@ WEG</textarea>
 <script src="vendor/purify.min.js"></script>
 <script>
 (function(){
-  var VERSION = '2.8.3';
+  var VERSION = '2.9.0';
   var ARTIFACT_URL = 'https://claude.ai/artifact/6CdEp8Fs8bYxJ44ityHfzN';
   var $ = function(id){ return document.getElementById(id); };
   $('ver').textContent = VERSION;
   var running = false, halted = false;
-  var rows = [], live = new Set(), openRow = null, finishing = false;
+  var rows = [], live = new Set(), openRow = null, finishing = false, mode = 'ready';
   var keys = {}, models = {}, sample = null;
   var STOPPED = 'Stopped.';
   var MAX_TOKENS = 16000;
@@ -594,7 +597,7 @@ WEG</textarea>
     if (!res.ok){
       var msg = body && ((body.error && (body.error.message || body.error.status)) || body.message) || ('HTTP ' + res.status);
       if (res.status === 401 || res.status === 403) throw new Fail(providerName + ' rejected the API key. ' + msg, 'auth', true);
-      if (res.status === 429) throw new Fail(providerName + ' usage limit reached. Wait, then use Retry failed. ' + msg, 'limit', true);
+      if (res.status === 429) throw new Fail(providerName + ' usage limit reached. Wait, then use Continue. ' + msg, 'limit', true);
       if (res.status === 404) throw new Fail('Model not available on this key. ' + msg, 'model', true);
       throw new Fail(providerName + ' error (' + res.status + '): ' + msg, 'error', res.status === 400 && /model/i.test(msg));
     }
@@ -725,7 +728,7 @@ WEG</textarea>
         if (e instanceof Fail) throw e;
         var code = (e && e.code) || 'upstream_error';
         if (code === 'cancelled') throw new Fail(STOPPED, 'cancelled', false, e.text);
-        if (code === 'rate_limited') throw new Fail('Usage limit reached. Wait, then use Retry failed.', 'limit', true);
+        if (code === 'rate_limited') throw new Fail('Usage limit reached. Wait, then use Continue.', 'limit', true);
         if (code === 'refused') throw new Fail('The model declined this input.', 'refused');
         throw new Fail((e && e.message) || 'Request failed.', 'error', /not_granted|disabled|declared|expired/.test(code));
       }
@@ -801,13 +804,14 @@ WEG</textarea>
   function ready(){ var p = prov(); return !!(p && (p.noKey ? sample : keys[pid()]) && currentModel()); }
 
   function refresh(){
-    var total = rows.length, ok = 0, bad = 0;
-    rows.forEach(function(r){ if (r.s === 'done') ok++; else if (retryable(r)) bad++; });
-    $('count').textContent = (ok + bad) + ' / ' + total + (bad ? ' · ' + bad + ' failed' : '');
-    $('fill').style.width = (total ? ((ok + bad) / total * 100) : 0) + '%';
-    $('run').disabled = running || finishing || !ready() || $('dock').classList.contains('is-done');
-    $('stop').disabled = !running && !$('dock').classList.contains('is-done');
-    $('retry').hidden = running || !bad;
+    var total = rows.length, ok = 0, bad = 0, failed = 0, left = 0;
+    rows.forEach(function(r){ if (r.s === 'done') ok++; else if (r.s === 'error') { bad++; failed++; } else if (retryable(r)) { bad++; left++; } });
+    // Rows stopped or never sent count as "left", not as finished or failed.
+    $('count').textContent = (ok + failed) + ' / ' + total + (failed ? ' · ' + failed + ' failed' : '') + (left ? ' · ' + left + ' left' : '');
+    $('fill').style.width = (total ? ((ok + failed) / total * 100) : 0) + '%';
+    $('run').disabled = running || finishing || !ready() || mode === 'done';
+    $('stop').disabled = !running && mode !== 'done' && mode !== 'failed';
+    $('retry').hidden = true;
     $('copyAll').disabled = running || !ok;
     $('csv').disabled = running || !ok;
     $('xlsx').disabled = running || !ok;
@@ -1044,7 +1048,7 @@ WEG</textarea>
       web: !$('webWrap').hidden && $('web').checked,
       conc: Math.max(1, Math.min(5, parseInt($('conc').value, 10) || 1))
     };
-    hideDone(true);
+    setMode('ready', true);
     running = true; halted = false;
     setStatus('');
     targets.forEach(function(r){ r.err = ''; setAns(r, ''); setRow(r, 'pending', 'queued'); });
@@ -1060,9 +1064,16 @@ WEG</textarea>
     running = false;
     refresh();
     var stopped = targets.some(function(r){ return r.s === 'stopped'; });
-    // Let the progress bar finish filling before the bar turns into the summary.
-    if (!halted && !stopped){ setStatus(''); finishing = true; refresh(); setTimeout(function(){ if (finishing && !running) showDone(); else { finishing = false; refresh(); } }, 420); }
-    else if (!halted || $('status').textContent === STOPPED) setStatus(STOPPED);
+    var left = rows.filter(retryable).length;
+    if (!halted && !stopped){
+      // Let the progress bar finish filling, then Run becomes Done (or Retry failed) and Stop becomes Edit.
+      setStatus(''); finishing = true; refresh();
+      setTimeout(function(){ if (finishing && !running) setMode(left ? 'failed' : 'done'); else { finishing = false; refresh(); } }, 420);
+    } else {
+      if (!halted || $('status').textContent === STOPPED) setStatus(STOPPED);
+      // Stopped (or halted by a usage limit): Run becomes Continue for the rows that did not finish.
+      setMode(left ? 'stopped' : 'ready');
+    }
   }
 
   // ---------- finished state of the bottom bar ----------
@@ -1078,30 +1089,25 @@ WEG</textarea>
       swapRun.t = setTimeout(function(){ bs.forEach(function(b){ b.classList.remove('morph'); }); }, 140);
     }, 160);
   }
-  function showDone(){
-    var bad = rows.filter(retryable).length;
-    swapRun(function(){
-      $('dock').classList.toggle('has-failed', !!bad);
-      $('dock').classList.add('is-done');
-      $('run').textContent = 'Done'; $('run').disabled = true;
-      $('stop').textContent = 'Edit'; $('stop').title = 'Edit prompt or list'; $('stop').disabled = false;
+  // Bottom bar modes: ready (Stop | Run), stopped (Stop | Continue), done (Edit | Done), failed (Edit | Retry failed).
+  var LABELS = { ready: ['Stop', 'Run'], stopped: ['Stop', 'Continue'], done: ['Edit', 'Done'], failed: ['Edit', 'Retry failed'] };
+  function setMode(m, now){
+    if (m === mode && !finishing){ refresh(); return; }
+    var apply = function(){
+      mode = m; $('dock').dataset.mode = m;
+      $('stop').textContent = LABELS[m][0]; $('run').textContent = LABELS[m][1];
+      if (LABELS[m][0] === 'Edit') $('stop').title = 'Edit prompt or list'; else $('stop').removeAttribute('title');
       finishing = false; refresh();
-    });
+    };
+    if (now === true || m === mode){ clearTimeout(swapRun.t); $('run').classList.remove('morph'); $('stop').classList.remove('morph'); apply(); }
+    else swapRun(apply);
   }
-  function hideDone(now){
-    if (finishing){ finishing = false; }
-    if ($('dock').classList.contains('is-done')){
-      var back = function(){ $('dock').classList.remove('is-done', 'has-failed'); $('run').textContent = 'Run'; $('stop').textContent = 'Stop'; $('stop').removeAttribute('title'); refresh(); };
-      if (now === true){ clearTimeout(swapRun.t); $('run').classList.remove('morph'); $('stop').classList.remove('morph'); back(); }
-      else swapRun(back);
-    }
-    refresh();
-  }
-  // Opening the prompt and list from the folded line also means "about to edit": Run comes back.
-  $('inSum').addEventListener('click', function(){ hideDone(); });
-  ['prompt', 'lista'].forEach(function(id){ $(id).addEventListener('input', hideDone); });
-  ['provider', 'model', 'effort', 'web', 'conc', 'dedupe', 'key'].forEach(function(id){ $(id).addEventListener('change', hideDone); });
-  document.addEventListener('lu:clear', hideDone);
+  function backToRun(){ if (mode !== 'ready' || finishing) setMode('ready'); }
+  // Opening the prompt and list after a finished run means "about to edit": Run comes back.
+  $('inSum').addEventListener('click', function(){ if (mode === 'done') backToRun(); });
+  ['prompt', 'lista'].forEach(function(id){ $(id).addEventListener('input', backToRun); });
+  ['provider', 'model', 'effort', 'web', 'conc', 'dedupe', 'key'].forEach(function(id){ $(id).addEventListener('change', backToRun); });
+  document.addEventListener('lu:clear', function(){ setMode('ready', true); });
 
   function runAll(){
     var tpl = $('prompt').value.trim();
@@ -1178,18 +1184,20 @@ WEG</textarea>
   }
 
   // ---------- events ----------
-  $('run').addEventListener('click', runAll);
+  $('run').addEventListener('click', function(){
+    if (mode === 'stopped' || mode === 'failed') start(rows.filter(retryable));
+    else if (mode === 'ready') runAll();
+  });
   $('stop').addEventListener('click', function(){
     // After a run, this button is Edit: bring Run back, open the prompt and list and put the cursor in the list.
-    if ($('dock').classList.contains('is-done')){
-      hideDone();
+    if (!running && (mode === 'done' || mode === 'failed')){
+      setMode('ready');
       if (!$('inSum').hidden) $('inSum').click();
       var l = $('lista'); l.focus(); l.setSelectionRange(l.value.length, l.value.length);
       return;
     }
     halted = true; setStatus(STOPPED); live.forEach(function(c){ c.abort(); });
   });
-  $('retry').addEventListener('click', function(){ start(rows.filter(retryable)); });
   $('copyAll').addEventListener('click', function(){ copyText(toTSV(), $('copyAll')); });
   var downloads = null;
   function saveFile(filename, blob){

@@ -28,6 +28,9 @@ If `window.claude.use` exists (opened as a claude.ai artifact), the provider "Cl
 - Light and dark tokens live on `:root`; the theme switch sets `data-theme` and stores `lu:theme`.
 - `localStorage` keys use the `lu:` prefix and every access is wrapped in try/catch.
 
+## Bottom bar modes
+`#dock[data-mode]`: ready (Stop | Run), stopped (Stop | Continue), done (Edit | Done), failed (Edit | Retry failed). Change them only through `setMode()`. Before changing this, walk every path (stop mid-run, continue, edit, setting change, Clear, retry, open folded inputs) and keep the two buttons and the count at fixed widths.
+
 ## Testing
 - Use Playwright with a mocked `https://api.anthropic.com/**` (models + messages) and a simulated `window.claude` for the artifact mode; check: no console errors, run completes, Retry failed works with inputs folded, exports enable, no horizontal scroll at 390px.
 - Accuracy tests use a real long prompt and a real list, scored against public data (e.g. CVM FRE headcount). Results are summarised in Help › Test results; private company names are never published.
