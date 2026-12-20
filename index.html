@@ -48,11 +48,6 @@ header h1 a{font:500 12px var(--font-mono);color:var(--muted);margin-left:0;alig
 .card-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 h2{margin:0;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .meta{font:500 12px var(--font-mono);color:var(--muted);font-variant-numeric:tabular-nums}
-/* List box: one item per row, numbered gutter and subtle row lines (21px = 14px x 1.5 line height). */
-.lines{position:relative;display:flex;border:1px solid var(--line);border-radius:12px;background:var(--bg);overflow:hidden}
-.lines:focus-within{outline:2px solid var(--accent);outline-offset:2px}
-.lines .gutter{position:absolute;left:0;top:0;bottom:0;width:44px;box-sizing:border-box;padding:12px 8px 12px 6px;z-index:1;pointer-events:none;background:var(--bg);text-align:right;font:12px/21px var(--font-mono);color:var(--muted);opacity:.7;border-right:1px solid var(--line);overflow:hidden;user-select:none;white-space:pre;font-variant-numeric:tabular-nums}
-.card .lines textarea{flex:1;min-height:170px;border:0;border-radius:0;outline:none;padding:12px 14px 12px 56px;line-height:21px;white-space:pre;overflow-x:auto;background:linear-gradient(to bottom,transparent 20px,color-mix(in srgb,var(--line) 70%,transparent) 20px,color-mix(in srgb,var(--line) 70%,transparent) 21px) 0 12px/100% 21px local;background-color:var(--bg);background-clip:padding-box}
 .card textarea{width:100%;min-height:170px;resize:vertical;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg);color:var(--ink);font:14px/1.5 var(--font-mono)}
 textarea:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 code{font-family:var(--font-mono);background:var(--bg);padding:1px 5px;border-radius:4px;color:var(--ink)}
@@ -291,11 +286,11 @@ button.quiet:hover{color:var(--ink);text-decoration:underline}
     </div>
     <div class="card">
       <div class="card-head"><h2 class="ic i-list">List</h2><span class="meta" id="listMeta"></span></div>
-      <div class="lines"><div class="gutter" id="listNums" aria-hidden="true"></div><textarea id="lista" spellcheck="false" wrap="off">Ster Bom
+      <textarea id="lista" spellcheck="false">Ster Bom
 Havan
 WEG
 Randon
-Cacau Show</textarea></div>
+Cacau Show</textarea>
       <label class="opt"><input type="checkbox" id="dedupe"> Remove duplicate lines</label>
     </div>
   </div>
@@ -491,7 +486,7 @@ Cacau Show</textarea></div>
 <script src="vendor/purify.min.js"></script>
 <script>
 (function(){
-  var VERSION = '2.4.2';
+  var VERSION = '2.4.3';
   var ARTIFACT_URL = 'https://claude.ai/artifact/6CdEp8Fs8bYxJ44ityHfzN';
   var $ = function(id){ return document.getElementById(id); };
   $('ver').textContent = VERSION;
@@ -1147,17 +1142,6 @@ Cacau Show</textarea></div>
   btn.addEventListener('click', function(){ var v = cur() === 'dark' ? 'light' : 'dark'; root.dataset.theme = v; put(v); paint(); });
   if (mq && mq.addEventListener) mq.addEventListener('change', paint);
   paint();
-})();
-</script>
-<script>
-// Layout only: line numbers for the list box, kept in step with its rows and scroll.
-(function(){
-  var ta = document.getElementById('lista'), g = document.getElementById('listNums');
-  function nums(){ var n = Math.max(1, ta.value.split('\n').length), t = ''; for (var i = 1; i <= n; i++) t += i + '\n'; g.textContent = t; g.scrollTop = ta.scrollTop; }
-  ta.addEventListener('input', nums);
-  ta.addEventListener('scroll', function(){ g.scrollTop = ta.scrollTop; });
-  new MutationObserver(nums).observe(ta, { attributes: true });
-  nums(); setTimeout(nums, 0);
 })();
 </script>
 </body>
