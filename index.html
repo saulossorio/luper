@@ -53,6 +53,13 @@ h2{margin:0;font-size:13px;font-weight:600;text-transform:uppercase;letter-spaci
 .meta{font:500 12px var(--font-mono);color:var(--muted);font-variant-numeric:tabular-nums}
 /* List box: one item per row, every other row faintly shaded (rows are 21px). */
 .card textarea#lista{white-space:pre;overflow-x:auto;line-height:21px;background:linear-gradient(to bottom,color-mix(in srgb,var(--line) 38%,transparent) 21px,transparent 21px) 0 12px/100% 42px local,var(--bg)}
+/* {item} in colour: the textarea text is transparent and a backdrop with the same metrics draws the text, with {item} marked. */
+.hl{position:relative;display:grid}
+.hl>*{grid-area:1/1}
+.hl-back{margin:0;border:1px solid transparent;border-radius:12px;padding:12px 14px;font:14px/1.5 var(--font-mono);white-space:pre-wrap;overflow-wrap:break-word;color:var(--ink);overflow:hidden;pointer-events:none;background:var(--bg)}
+.card .hl textarea#prompt{position:relative;background:transparent;color:transparent;caret-color:var(--ink);resize:vertical}
+.card .hl textarea#prompt::selection{background:color-mix(in srgb,var(--accent) 30%,transparent);color:transparent}
+.hl-back mark.it{background:none;color:var(--accent)}
 .card textarea{width:100%;min-height:170px;resize:vertical;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg);color:var(--ink);font:14px/1.5 var(--font-mono)}
 textarea:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 code{font-family:var(--font-mono);background:var(--bg);padding:1px 5px;border-radius:4px;color:var(--ink)}
@@ -326,14 +333,14 @@ button.quiet:hover{color:var(--ink);text-decoration:underline}
   <div class="panels">
     <div class="card">
       <div class="card-head"><h2 class="ic i-prompt">Prompt</h2></div>
-      <textarea id="prompt" spellcheck="false">Research {item} using recent public sources and report:
+      <div class="hl"><div class="hl-back" id="promptBack" aria-hidden="true"></div><textarea id="prompt" spellcheck="false">Research {item} using recent public sources and report:
 
 - Employees: latest figure and its year
 - Headquarters: city and country
 - Founded: year
 - Business: what the company does, in two sentences
 
-End with a confidence level (high, medium or low) and one sentence explaining it.</textarea>
+End with a confidence level (high, medium or low) and one sentence explaining it.</textarea></div>
     </div>
     <div class="card">
       <div class="card-head"><h2 class="ic i-list">List</h2><span class="meta" id="listMeta"></span></div>
@@ -539,7 +546,7 @@ WEG</textarea>
 <script src="vendor/purify.min.js"></script>
 <script>
 (function(){
-  var VERSION = '2.6.4';
+  var VERSION = '2.6.5';
   var ARTIFACT_URL = 'https://claude.ai/artifact/6CdEp8Fs8bYxJ44ityHfzN';
   var $ = function(id){ return document.getElementById(id); };
   $('ver').textContent = VERSION;
@@ -1243,6 +1250,19 @@ WEG</textarea>
     clearTimeout(armed); armed = null; btn.textContent = 'Clear'; btn.classList.remove('armed');
     document.dispatchEvent(new Event('lu:clear'));
   });
+})();
+</script>
+<script>
+// Layout only: draws the prompt behind its textarea so {item} can be coloured.
+(function(){
+  var ta = document.getElementById('prompt'), bk = document.getElementById('promptBack');
+  function esc(t){ return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+  function draw(){ bk.innerHTML = esc(ta.value).replace(/\{item\}/g, '<mark class="it">{item}</mark>') + '\n'; bk.scrollTop = ta.scrollTop; bk.style.height = ta.offsetHeight + 'px'; }
+  ta.addEventListener('input', draw);
+  ta.addEventListener('scroll', function(){ bk.scrollTop = ta.scrollTop; });
+  if (window.ResizeObserver) new ResizeObserver(draw).observe(ta);
+  document.addEventListener('lu:cleared', draw);
+  draw(); setTimeout(draw, 0);
 })();
 </script>
 </body>
