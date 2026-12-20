@@ -286,6 +286,7 @@ button.quiet:hover{color:var(--ink);text-decoration:underline}
 .dock.is-done #run{background:transparent;border-color:transparent;color:var(--ok);opacity:1;cursor:default;box-shadow:none;--ic:var(--ic-done)}
 .dock.is-done.has-failed #run{color:var(--muted)}
 .dock.is-done #run:active{transform:none}
+.dock.is-done #stop{display:none}
 /* Collapsible inputs: one summary line (prompt first line, list count, Edit) in place of the Prompt and List boxes. */
 .inputs{display:flex;flex-direction:column;min-width:0}
 .in-sum{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;grid-template-areas:"pk pv lk lv ed";align-items:center;gap:8px 14px;width:100%;margin:0;text-align:left;font:15px/1.5 var(--font-body);color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 20px;cursor:pointer}
@@ -420,7 +421,7 @@ WEG</textarea>
       </ul></div>
     <div><h3>Results</h3>
       <p>One row per line, with an icon for its state (queued, running, done, error, stopped). A row opens the full output; its sources and the prompt sent are folded below it. After Run, the prompt and list fold into one line; Edit opens them again. In the result window, the ‹ › buttons next to Copy output (or the left and right arrow keys) move between rows. Copy table gives tab-separated text for spreadsheets; Download CSV and Download Excel save a file (Excel cells hold at most 32,767 characters; longer outputs are cut there). Retry failed sends only the rows that failed or did not run.</p>
-      <p>When a run ends, the progress bar turns green (amber if rows failed) and Run shows "Done", so a finished run is not started again by accident. Any change to the prompt, list or settings brings Run back.</p></div>
+      <p>When a run ends, the progress bar turns green (amber if rows failed), Stop is hidden and Run shows "Done", so a finished run is not started again by accident. Any change to the prompt, list or settings brings Run back.</p></div>
     <div><h3>Clear</h3>
       <p>Clear, at the top, erases everything Luper saved in this browser (API keys, prompt, list, settings, theme) and resets the page to the defaults. It asks for a second click (Confirm clear) first.</p></div>
     <div><h3>Errors</h3>
@@ -559,7 +560,7 @@ WEG</textarea>
 <script src="vendor/purify.min.js"></script>
 <script>
 (function(){
-  var VERSION = '2.7.2';
+  var VERSION = '2.7.3';
   var ARTIFACT_URL = 'https://claude.ai/artifact/6CdEp8Fs8bYxJ44ityHfzN';
   var $ = function(id){ return document.getElementById(id); };
   $('ver').textContent = VERSION;
