@@ -173,8 +173,8 @@ Cacau Show</textarea>
       <label class="opt" id="webWrap"><input type="checkbox" id="web"> Web search</label>
       <label class="opt">Concurrent requests
         <select id="conc">
-          <option value="1">1</option>
-          <option value="2" selected>2</option>
+          <option value="1" selected>1</option>
+          <option value="2">2</option>
           <option value="3">3</option>
           <option value="5">5</option>
         </select>
@@ -215,9 +215,9 @@ Cacau Show</textarea>
       <p>The key is sent only to its provider. Without "Remember on this device", it is discarded when the tab closes; with it, it is stored in this browser's local storage. The model list is read from the provider for that key.</p></div>
     <div><h3>Options</h3>
       <ul>
-        <li>Reasoning effort: Anthropic and OpenAI only. Default uses the model's own default.</li>
-        <li>Web search: the model searches the web; sources are listed with each result.</li>
-        <li>Concurrent requests: requests running at the same time.</li>
+        <li>Reasoning effort: how much the model reasons before answering (low, medium, high; Anthropic also xhigh and max). Higher takes longer and uses more tokens. Starts at medium. "not sent" leaves the choice to the provider, which differs by model (Anthropic uses high); use it for models that reject an effort setting. Anthropic, OpenAI and the claude.ai account only.</li>
+        <li>Web search: the model searches the web; sources are listed with each result. On by default.</li>
+        <li>Concurrent requests: requests running at the same time. Starts at 1; more is faster but reaches usage limits sooner.</li>
       </ul></div>
     <div><h3>Results</h3>
       <p>One row per line. A row opens the full output, its sources and the prompt sent. In the result window, Previous and Next (or the left and right arrow keys) move between rows. Copy table gives tab-separated text for spreadsheets; Download CSV and Download Excel save a file (Excel cells hold at most 32,767 characters; longer outputs are cut there). Retry failed sends only the rows that failed or did not run.</p></div>
@@ -313,7 +313,7 @@ Cacau Show</textarea>
 <script src="vendor/purify.min.js"></script>
 <script>
 (function(){
-  var VERSION = '2.3.0';
+  var VERSION = '2.3.1';
   var $ = function(id){ return document.getElementById(id); };
   $('ver').textContent = VERSION;
   var running = false, halted = false;
@@ -589,9 +589,10 @@ Cacau Show</textarea>
     }
     $('effortWrap').hidden = !p.efforts.length;
     var ef = $('effort'); ef.textContent = '';
-    ef.appendChild(new Option('Default', ''));
     p.efforts.forEach(function(e){ ef.appendChild(new Option(e, e)); });
-    var se = store('lu:effort:' + id); if (se && p.efforts.indexOf(se) >= 0) ef.value = se;
+    ef.appendChild(new Option('not sent', 'none'));
+    var se = store('lu:effort:' + id);
+    ef.value = se && (se === 'none' || p.efforts.indexOf(se) >= 0) ? se : 'medium';
     $('webWrap').hidden = !p.web;
     loadModels();
   }
@@ -757,7 +758,7 @@ Cacau Show</textarea>
     var m = currentModel();
     var opts = {
       p: prov(), key: keys[pid()], model: m.id, label: m.name,
-      effort: $('effortWrap').hidden ? '' : $('effort').value,
+      effort: $('effortWrap').hidden || $('effort').value === 'none' ? '' : $('effort').value,
       web: !$('webWrap').hidden && $('web').checked,
       conc: Math.max(1, Math.min(5, parseInt($('conc').value, 10) || 1))
     };
@@ -880,8 +881,8 @@ Cacau Show</textarea>
     if (saved != null) $(id).value = saved;
     $(id).addEventListener('input', function(){ store('lu:' + id, $(id).value); if (id === 'lista') updateListMeta(); });
   });
-  $('web').checked = store('lu:web') === '1';
-  $('web').addEventListener('change', function(){ store('lu:web', $('web').checked ? '1' : '0'); });
+  $('web').checked = store('lu:web2') !== '0';
+  $('web').addEventListener('change', function(){ store('lu:web2', $('web').checked ? '1' : '0'); });
   $('dedupe').addEventListener('change', updateListMeta);
   updateListMeta();
   fillProviders();
