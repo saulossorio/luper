@@ -48,6 +48,8 @@ header h1 a{font:500 12px var(--font-mono);color:var(--muted);margin-left:0;alig
 .card-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 h2{margin:0;font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .meta{font:500 12px var(--font-mono);color:var(--muted);font-variant-numeric:tabular-nums}
+/* List box: one item per row, every other row faintly shaded (rows are 21px). */
+.card textarea#lista{white-space:pre;overflow-x:auto;line-height:21px;background:linear-gradient(to bottom,color-mix(in srgb,var(--line) 38%,transparent) 21px,transparent 21px) 0 12px/100% 42px local,var(--bg)}
 .card textarea{width:100%;min-height:170px;resize:vertical;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--bg);color:var(--ink);font:14px/1.5 var(--font-mono)}
 textarea:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 code{font-family:var(--font-mono);background:var(--bg);padding:1px 5px;border-radius:4px;color:var(--ink)}
@@ -286,7 +288,7 @@ button.quiet:hover{color:var(--ink);text-decoration:underline}
     </div>
     <div class="card">
       <div class="card-head"><h2 class="ic i-list">List</h2><span class="meta" id="listMeta"></span></div>
-      <textarea id="lista" spellcheck="false">Ster Bom
+      <textarea id="lista" spellcheck="false" wrap="off">Ster Bom
 Havan
 WEG
 Randon
@@ -486,7 +488,7 @@ Cacau Show</textarea>
 <script src="vendor/purify.min.js"></script>
 <script>
 (function(){
-  var VERSION = '2.4.3';
+  var VERSION = '2.4.4';
   var ARTIFACT_URL = 'https://claude.ai/artifact/6CdEp8Fs8bYxJ44ityHfzN';
   var $ = function(id){ return document.getElementById(id); };
   $('ver').textContent = VERSION;

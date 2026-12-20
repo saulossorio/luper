@@ -33,7 +33,7 @@ When the page is opened as a claude.ai artifact, it also offers the Claude accou
 ## Interface
 
 - Sidebar: provider, API key, model, reasoning effort, web search, concurrent requests.
-- Prompt and List side by side. "Remove duplicate lines" is off by default. After Run both fold into one line; Edit opens them again.
+- Prompt and List side by side. The list box keeps one item per row, with every other row faintly shaded; "Remove duplicate lines" is off by default. After Run both fold into one line; Edit opens them again.
 - Bottom bar, fixed to the window: progress, status, Retry failed, Stop, Run.
 - Results: one row per line with a state icon (queued, running, done, error, stopped). A row opens the full output; Previous/Next or the arrow keys move between rows; sources and the prompt sent are folded under the output.
 - Export: Copy table (tab-separated), Download CSV, Download Excel (.xlsx, written in the page; cells are cut at 32,767 characters).
