@@ -118,6 +118,8 @@ dialog::backdrop{background:rgba(6,12,18,.55)}
 .tbl tbody th{font-weight:500;white-space:nowrap}
 .tbl td.n,.tbl td .tv{font-family:var(--font-mono);font-variant-numeric:tabular-nums}
 .tbl .by td{min-width:110px}
+.tbl .sub{display:block;margin-top:3px;font:12px var(--font-body);color:var(--muted)}
+.tbl .sub.in{display:inline;margin:0 0 0 4px;font-family:var(--font-mono)}
 .te{font:500 12px var(--font-mono);font-variant-numeric:tabular-nums}
 .te.ok{color:var(--ok)}.te.mid{color:var(--run)}.te.bad{color:var(--bad)}
 .bar{display:block;height:4px;margin-top:4px;border-radius:2px;width:var(--w);min-width:2px}
@@ -215,7 +217,7 @@ Cacau Show</textarea>
       <p>The key is sent only to its provider. Without "Remember on this device", it is discarded when the tab closes; with it, it is stored in this browser's local storage. The model list is read from the provider for that key.</p></div>
     <div><h3>Options</h3>
       <ul>
-        <li>Reasoning effort: how much the model reasons before answering (low, medium, high; Anthropic also xhigh and max). Higher takes longer and uses more tokens. Starts at medium. "not sent" leaves the choice to the provider, which differs by model (Anthropic uses high); use it for models that reject an effort setting. Anthropic, OpenAI and the claude.ai account only.</li>
+        <li>Reasoning effort: how much the model reasons before answering (low, medium, high; Anthropic also xhigh and max). Higher takes longer and uses more tokens. Starts at medium. "default" sends no effort setting and leaves the choice to the provider, which differs by model (Anthropic uses high); use it for models that reject an effort setting. Anthropic, OpenAI and the claude.ai account only.</li>
         <li>Web search: the model searches the web; sources are listed with each result. On by default.</li>
         <li>Concurrent requests: requests running at the same time. Starts at 1; more is faster but reaches usage limits sooner.</li>
       </ul></div>
@@ -234,56 +236,100 @@ Cacau Show</textarea>
   <div class="dlg-body">
     <div><h3>Question</h3>
       <p>Whether a prompt run through Luper gives the same quality of answer as the same prompt sent by hand in the Claude app (claude.ai chat), for research that needs web search: one company per request, with a number, sources and a confidence grade as output.</p></div>
-    <div><h3>Method</h3>
+    <div><h3>Prompt</h3>
+      <p>A production prompt in Portuguese, 509 words, used unchanged as the Luper template with <code>{item}</code> replaced by "COMPANY NAME — CNPJ 00.000.000/0000-00". Its rules:</p>
       <ul>
-        <li>Prompt: a real production prompt in Portuguese (509 words) that estimates a company's headcount. It requires primary sources first (CVM, annual reports, RAIS), two or three criteria when no exact number exists, a final conservative estimate and a confidence grade (high, medium, low). It was used unchanged as the Luper template, with <code>{item}</code> replaced by "company name — CNPJ".</li>
-        <li>Claude app: one new incognito chat per company, Claude Sonnet 5.5, web search on. Default app settings, so the model can open pages.</li>
-        <li>Luper: the claude.ai version (Luper opened as an artifact, signed-in account), web search on, 3 concurrent requests. Claude Sonnet 5.5 at medium effort; Claude Opus 5.5 at high effort.</li>
-        <li>Reference values: total employees declared in each company's 2026 Formulário de Referência, from CVM open data (dados.cvm.gov.br, FRE, employees by location and gender, latest version per company).</li>
-        <li>Error = |estimate − declared| ÷ declared, using the final conservative estimate from each output.</li>
+        <li>Primary sources first: Receita Federal, IBGE, RAIS, CAGED, CVM, financial statements, annual and sustainability reports. An exact number from a primary source is used as is.</li>
+        <li>Without one, an estimate from two or three criteria (units, production capacity, revenue per employee, open positions, organisation, clients), using LinkedIn, news, company site, Glassdoor, Indeed and similar.</li>
+        <li>A single number, never a range; when estimating, the conservative value; with close ranges, the lower value or the intersection.</li>
+        <li>Fixed output structure ending in "Estimativa conservadora final" (final conservative estimate) and "Grau de confiança" (confidence: high, medium or low).</li>
+      </ul></div>
+    <div><h3>Setup</h3>
+      <div class="tbl"><table>
+        <thead><tr><th scope="col"></th><th scope="col">Model</th><th scope="col">Effort</th><th scope="col">Web</th><th scope="col">How it ran</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Claude app</th><td>Sonnet 5.5</td><td>app default</td><td>search and open pages</td><td>one new incognito chat per company, one after another</td></tr>
+          <tr><th scope="row">Luper Sonnet</th><td>Sonnet 5.5</td><td>medium</td><td>search only</td><td>claude.ai version (signed-in account), 3 concurrent requests</td></tr>
+          <tr><th scope="row">Luper Opus</th><td>Opus 5.5</td><td>high</td><td>search only</td><td>claude.ai version, 3 concurrent requests</td></tr>
+        </tbody></table></div>
+      <p class="note">Each listed company was run once per tool. The claude.ai version's result cache was off, so every row is a fresh request.</p></div>
+    <div><h3>Reference values</h3>
+      <ul>
+        <li>Source: CVM open data, Formulário de Referência 2026 (dados.cvm.gov.br, FRE, file <code>fre_cia_aberta_empregado_local_declaracao_genero_2026.csv</code>).</li>
+        <li>Value: the sum of all headcount columns for the company, from the latest document version. The FRE refers to the end of the last fiscal year.</li>
+        <li>Companies: ten listed food and agribusiness companies between about 600 and 6,000 employees, similar in size to the intended use.</li>
+        <li>Error = |estimate − declared| ÷ declared, taking the number after "Estimativa conservadora final" in each output.</li>
       </ul></div>
     <div><h3>Accuracy, 10 listed companies</h3>
       <div class="tbl"><table>
-        <thead><tr><th scope="col"></th><th scope="col">Within 10%</th><th scope="col">Within 25%</th><th scope="col">Median error</th><th scope="col">Time for 10</th></tr></thead>
+        <thead><tr><th scope="col"></th><th scope="col">Exact (≤1%)</th><th scope="col">Within 10%</th><th scope="col">Within 25%</th><th scope="col">Median error</th><th scope="col">Worst</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Claude app, Sonnet</th><td class="n">7/10</td><td class="n">10/10</td><td class="n">7%</td><td class="n">487 s, one at a time, by hand</td></tr>
-          <tr><th scope="row">Luper, Sonnet medium</th><td class="n">6/10</td><td class="n">10/10</td><td class="n">10%</td><td class="n">70 s, automatic</td></tr>
-          <tr><th scope="row">Luper, Opus high</th><td class="n">5/10</td><td class="n">9/10</td><td class="n">10%</td><td class="n">201 s, automatic</td></tr>
-        </tbody></table></div>
-      <p class="note">App time is the sum of response times only; pasting the prompt and copying each answer is extra.</p></div>
+          <tr><th scope="row">Claude app</th><td class="n">3/10</td><td class="n">7/10</td><td class="n">10/10</td><td class="n">7%</td><td class="n">22%</td></tr>
+          <tr><th scope="row">Luper Sonnet</th><td class="n">2/10</td><td class="n">6/10</td><td class="n">10/10</td><td class="n">10%</td><td class="n">23%</td></tr>
+          <tr><th scope="row">Luper Opus</th><td class="n">2/10</td><td class="n">5/10</td><td class="n">9/10</td><td class="n">10%</td><td class="n">32%</td></tr>
+        </tbody></table></div></div>
     <div><h3>By company</h3>
-      <p class="note">Estimate and error against the declared headcount. Bar length = error, full width = 40% or more. <span class="te ok">≤10%</span> <span class="te mid">≤25%</span> <span class="te bad">&gt;25%</span></p>
+      <p class="note">Estimate, error against the declared headcount, confidence grade given in the output and response time. Bar length = error, full width = 40% or more. <span class="te ok">≤10%</span> <span class="te mid">≤25%</span> <span class="te bad">&gt;25%</span></p>
       <div class="tbl"><table class="by">
         <thead><tr><th scope="col">Company</th><th scope="col">Declared</th><th scope="col">Claude app</th><th scope="col">Luper Sonnet</th><th scope="col">Luper Opus</th></tr></thead>
-        <tbody><tr><th scope="row">Caramuru Alimentos</th><td class="n">2,689</td><td><span class="tv">2,426</span> <span class="te ok">10%</span><i class="bar ok" style="--w:24%"></i></td><td><span class="tv">2,349</span> <span class="te mid">13%</span><i class="bar mid" style="--w:32%"></i></td><td><span class="tv">2,518</span> <span class="te ok">6%</span><i class="bar ok" style="--w:16%"></i></td></tr><tr><th scope="row">Boa Safra Sementes</th><td class="n">896</td><td><span class="tv">700</span> <span class="te mid">22%</span><i class="bar mid" style="--w:55%"></i></td><td><span class="tv">835</span> <span class="te ok">7%</span><i class="bar ok" style="--w:17%"></i></td><td><span class="tv">693</span> <span class="te mid">23%</span><i class="bar mid" style="--w:57%"></i></td></tr><tr><th scope="row">Vittia</th><td class="n">1,124</td><td><span class="tv">1,163</span> <span class="te ok">3%</span><i class="bar ok" style="--w:9%"></i></td><td><span class="tv">1,200</span> <span class="te ok">7%</span><i class="bar ok" style="--w:17%"></i></td><td><span class="tv">1,073</span> <span class="te ok">5%</span><i class="bar ok" style="--w:11%"></i></td></tr><tr><th scope="row">Granja Faria</th><td class="n">2,938</td><td><span class="tv">2,500</span> <span class="te mid">15%</span><i class="bar mid" style="--w:37%"></i></td><td><span class="tv">2,500</span> <span class="te mid">15%</span><i class="bar mid" style="--w:37%"></i></td><td><span class="tv">1,985</span> <span class="te bad">32%</span><i class="bar bad" style="--w:81%"></i></td></tr><tr><th scope="row">Josapar</th><td class="n">1,481</td><td><span class="tv">1,481</span> <span class="te ok">0%</span><i class="bar ok" style="--w:0%"></i></td><td><span class="tv">1,337</span> <span class="te ok">10%</span><i class="bar ok" style="--w:24%"></i></td><td><span class="tv">1,200</span> <span class="te mid">19%</span><i class="bar mid" style="--w:47%"></i></td></tr><tr><th scope="row">Kepler Weber</th><td class="n">1,799</td><td><span class="tv">1,799</span> <span class="te ok">0%</span><i class="bar ok" style="--w:0%"></i></td><td><span class="tv">1,800</span> <span class="te ok">0%</span><i class="bar ok" style="--w:0%"></i></td><td><span class="tv">1,800</span> <span class="te ok">0%</span><i class="bar ok" style="--w:0%"></i></td></tr><tr><th scope="row">Três Tentos</th><td class="n">2,623</td><td><span class="tv">2,819</span> <span class="te ok">7%</span><i class="bar ok" style="--w:19%"></i></td><td><span class="tv">2,810</span> <span class="te ok">7%</span><i class="bar ok" style="--w:18%"></i></td><td><span class="tv">2,715</span> <span class="te ok">4%</span><i class="bar ok" style="--w:9%"></i></td></tr><tr><th scope="row">Excelsior Alimentos</th><td class="n">589</td><td><span class="tv">592</span> <span class="te ok">1%</span><i class="bar ok" style="--w:1%"></i></td><td><span class="tv">592</span> <span class="te ok">1%</span><i class="bar ok" style="--w:1%"></i></td><td><span class="tv">592</span> <span class="te ok">1%</span><i class="bar ok" style="--w:1%"></i></td></tr><tr><th scope="row">Conservas Oderich</th><td class="n">2,280</td><td><span class="tv">2,001</span> <span class="te mid">12%</span><i class="bar mid" style="--w:31%"></i></td><td><span class="tv">2,035</span> <span class="te mid">11%</span><i class="bar mid" style="--w:27%"></i></td><td><span class="tv">2,043</span> <span class="te mid">10%</span><i class="bar mid" style="--w:26%"></i></td></tr><tr><th scope="row">Jalles Machado</th><td class="n">6,006</td><td><span class="tv">5,766</span> <span class="te ok">4%</span><i class="bar ok" style="--w:10%"></i></td><td><span class="tv">7,395</span> <span class="te mid">23%</span><i class="bar mid" style="--w:58%"></i></td><td><span class="tv">5,203</span> <span class="te mid">13%</span><i class="bar mid" style="--w:33%"></i></td></tr></tbody></table></div></div>
+        <tbody><tr><th scope="row">Caramuru Alimentos</th><td class="n">2,689</td><td><span class="tv">2,426</span> <span class="te ok">10%</span><i class="bar ok" style="--w:24%"></i><span class="sub">Medium · 45 s</span></td><td><span class="tv">2,349</span> <span class="te mid">13%</span><i class="bar mid" style="--w:32%"></i><span class="sub">Medium · 12 s</span></td><td><span class="tv">2,518</span> <span class="te ok">6%</span><i class="bar ok" style="--w:16%"></i><span class="sub">High · 30 s</span></td></tr><tr><th scope="row">Boa Safra Sementes</th><td class="n">896</td><td><span class="tv">700</span> <span class="te mid">22%</span><i class="bar mid" style="--w:55%"></i><span class="sub">Medium · 99 s</span></td><td><span class="tv">835</span> <span class="te ok">7%</span><i class="bar ok" style="--w:17%"></i><span class="sub">Medium · 13 s</span></td><td><span class="tv">693</span> <span class="te mid">23%</span><i class="bar mid" style="--w:57%"></i><span class="sub">High · 46 s</span></td></tr><tr><th scope="row">Vittia</th><td class="n">1,124</td><td><span class="tv">1,163</span> <span class="te ok">3%</span><i class="bar ok" style="--w:9%"></i><span class="sub">High · 54 s</span></td><td><span class="tv">1,200</span> <span class="te ok">7%</span><i class="bar ok" style="--w:17%"></i><span class="sub">High · 25 s</span></td><td><span class="tv">1,073</span> <span class="te ok">5%</span><i class="bar ok" style="--w:11%"></i><span class="sub">High · 60 s</span></td></tr><tr><th scope="row">Granja Faria</th><td class="n">2,938</td><td><span class="tv">2,500</span> <span class="te mid">15%</span><i class="bar mid" style="--w:37%"></i><span class="sub">Medium · 51 s</span></td><td><span class="tv">2,500</span> <span class="te mid">15%</span><i class="bar mid" style="--w:37%"></i><span class="sub">Medium · 13 s</span></td><td><span class="tv">1,985</span> <span class="te bad">32%</span><i class="bar bad" style="--w:81%"></i><span class="sub">Medium · 62 s</span></td></tr><tr><th scope="row">Josapar</th><td class="n">1,481</td><td><span class="tv">1,481</span> <span class="te ok">0%</span><i class="bar ok" style="--w:0%"></i><span class="sub">High · 42 s</span></td><td><span class="tv">1,337</span> <span class="te ok">10%</span><i class="bar ok" style="--w:24%"></i><span class="sub">Medium · 29 s</span></td><td><span class="tv">1,200</span> <span class="te mid">19%</span><i class="bar mid" style="--w:47%"></i><span class="sub">Medium · 51 s</span></td></tr><tr><th scope="row">Kepler Weber</th><td class="n">1,799</td><td><span class="tv">1,799</span> <span class="te ok">0%</span><i class="bar ok" style="--w:0%"></i><span class="sub">High · 39 s</span></td><td><span class="tv">1,800</span> <span class="te ok">0%</span><i class="bar ok" style="--w:0%"></i><span class="sub">Medium · 14 s</span></td><td><span class="tv">1,800</span> <span class="te ok">0%</span><i class="bar ok" style="--w:0%"></i><span class="sub">Medium · 79 s</span></td></tr><tr><th scope="row">Três Tentos</th><td class="n">2,623</td><td><span class="tv">2,819</span> <span class="te ok">7%</span><i class="bar ok" style="--w:19%"></i><span class="sub">Medium · 60 s</span></td><td><span class="tv">2,810</span> <span class="te ok">7%</span><i class="bar ok" style="--w:18%"></i><span class="sub">Medium · 28 s</span></td><td><span class="tv">2,715</span> <span class="te ok">4%</span><i class="bar ok" style="--w:9%"></i><span class="sub">High · 37 s</span></td></tr><tr><th scope="row">Excelsior Alimentos</th><td class="n">589</td><td><span class="tv">592</span> <span class="te ok">1%</span><i class="bar ok" style="--w:1%"></i><span class="sub">High · 33 s</span></td><td><span class="tv">592</span> <span class="te ok">1%</span><i class="bar ok" style="--w:1%"></i><span class="sub">Medium · 20 s</span></td><td><span class="tv">592</span> <span class="te ok">1%</span><i class="bar ok" style="--w:1%"></i><span class="sub">Medium · 64 s</span></td></tr><tr><th scope="row">Conservas Oderich</th><td class="n">2,280</td><td><span class="tv">2,001</span> <span class="te mid">12%</span><i class="bar mid" style="--w:31%"></i><span class="sub">Medium · 36 s</span></td><td><span class="tv">2,035</span> <span class="te mid">11%</span><i class="bar mid" style="--w:27%"></i><span class="sub">Medium · 26 s</span></td><td><span class="tv">2,043</span> <span class="te mid">10%</span><i class="bar mid" style="--w:26%"></i><span class="sub">High · 53 s</span></td></tr><tr><th scope="row">Jalles Machado</th><td class="n">6,006</td><td><span class="tv">5,766</span> <span class="te ok">4%</span><i class="bar ok" style="--w:10%"></i><span class="sub">High · 27 s</span></td><td><span class="tv">7,395</span> <span class="te mid">23%</span><i class="bar mid" style="--w:58%"></i><span class="sub">High · 17 s</span></td><td><span class="tv">5,203</span> <span class="te mid">13%</span><i class="bar mid" style="--w:33%"></i><span class="sub">High · 62 s</span></td></tr></tbody></table></div></div>
+    <div><h3>Confidence grade against error</h3>
+      <div class="tbl"><table>
+        <thead><tr><th scope="col"></th><th scope="col">High: rows</th><th scope="col">High: median error</th><th scope="col">Medium: rows</th><th scope="col">Medium: median error</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Claude app</th><td class="n">5</td><td class="n">1%</td><td class="n">5</td><td class="n">12%</td></tr>
+          <tr><th scope="row">Luper Sonnet</th><td class="n">2</td><td class="n">15%</td><td class="n">8</td><td class="n">8%</td></tr>
+          <tr><th scope="row">Luper Opus</th><td class="n">6</td><td class="n">8%</td><td class="n">4</td><td class="n">10%</td></tr>
+        </tbody></table></div>
+      <p>In the app, "high" meant the number was read from a filing (errors 0–4%). In Luper, "high" did not mean a smaller error: Sonnet's two high rows were 7% and 23% off. No row was graded low.</p></div>
+    <div><h3>Time</h3>
+      <div class="tbl"><table>
+        <thead><tr><th scope="col"></th><th scope="col">Per company, median</th><th scope="col">Range</th><th scope="col">Sum of 10</th><th scope="col">Wall time for 10</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Claude app</th><td class="n">44 s</td><td class="n">27–99 s</td><td class="n">487 s</td><td class="n">487 s plus pasting and copying</td></tr>
+          <tr><th scope="row">Luper Sonnet</th><td class="n">18 s</td><td class="n">12–29 s</td><td class="n">197 s</td><td class="n">70 s (3 concurrent)</td></tr>
+          <tr><th scope="row">Luper Opus</th><td class="n">56 s</td><td class="n">30–79 s</td><td class="n">544 s</td><td class="n">201 s (3 concurrent)</td></tr>
+        </tbody></table></div>
+      <p class="note">With 1 concurrent request, wall time equals the sum. For 140 companies with Sonnet: about 46 minutes at 1, 16 minutes at 3.</p></div>
+    <div><h3>Sources and output</h3>
+      <div class="tbl"><table>
+        <thead><tr><th scope="col"></th><th scope="col">Sources per row, median</th><th scope="col">Rows citing investor relations or filings</th><th scope="col">Aggregator links</th><th scope="col">Output length, median</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Claude app</th><td class="n">5</td><td class="n">4/10</td><td class="n">7 of 50</td><td class="n">595 words</td></tr>
+          <tr><th scope="row">Luper Sonnet</th><td class="n">6.5</td><td class="n">2/10</td><td class="n">10 of 64</td><td class="n">496 words</td></tr>
+          <tr><th scope="row">Luper Opus</th><td class="n">10</td><td class="n">3/10</td><td class="n">14 of 98</td><td class="n">727 words</td></tr>
+        </tbody></table></div>
+      <p class="note">Aggregators: company data and registry sites (CNPJ lookups, Econodata and similar). The rest are news, company sites and LinkedIn.</p></div>
     <div><h3>Why the app is closer</h3>
       <ul>
-        <li>The app opens the pages it finds. It read the exact declared figures for Josapar (1,481) and Kepler Weber (1,799).</li>
-        <li>In Luper's claude.ai version, web search returns result excerpts and cannot open pages. Estimates come from what the excerpts show, often aggregator ranges, so they land 5–10% off where the app is exact.</li>
-        <li>Opus at high effort took three times as long as Sonnet and was not more accurate.</li>
+        <li>The app opens the pages it finds. It read the declared figures for Josapar (1,481) and Kepler Weber (1,799) from investor relations documents.</li>
+        <li>In Luper's claude.ai version, web search returns result excerpts and cannot open pages or PDFs. Estimates come from what the excerpts show, so they land 5–10% off where the app is exact.</li>
+        <li>More sources did not mean more accuracy: Opus cited twice as many as the app and had the largest error (Granja Faria, 32%).</li>
       </ul></div>
     <div><h3>Companies without public data</h3>
-      <p>Ten private companies (names withheld), each run twice in the app and twice in Luper (Sonnet medium). There is no reference value, so only agreement can be measured.</p>
+      <p>Ten private companies (names withheld) from a real prospect list, each run twice in the app and twice in Luper (Sonnet, medium, 3 concurrent). No reference exists, so only agreement can be measured. Letters are the confidence grade (H, M, L).</p>
       <div class="tbl"><table>
         <thead><tr><th scope="col"></th><th scope="col">App 1</th><th scope="col">App 2</th><th scope="col">Luper 1</th><th scope="col">Luper 2</th><th scope="col">App ÷ Luper</th></tr></thead>
-        <tbody><tr><th scope="row">Company A</th><td class="n">22</td><td class="n">20</td><td class="n">22</td><td class="n">23</td><td class="n">0.93×</td></tr><tr><th scope="row">Company B</th><td class="n">650</td><td class="n">250</td><td class="n">329</td><td class="n">501</td><td class="n">1.08×</td></tr><tr><th scope="row">Company C</th><td class="n">800</td><td class="n">800</td><td class="n">501</td><td class="n">446</td><td class="n">1.69×</td></tr><tr><th scope="row">Company D</th><td class="n">5,000</td><td class="n">5,000</td><td class="n">1,001</td><td class="n">1,001</td><td class="n">5.00×</td></tr><tr><th scope="row">Company E</th><td class="n">500</td><td class="n">500</td><td class="n">800</td><td class="n">800</td><td class="n">0.62×</td></tr><tr><th scope="row">Company F</th><td class="n">640</td><td class="n">640</td><td class="n">640</td><td class="n">501</td><td class="n">1.12×</td></tr><tr><th scope="row">Company G</th><td class="n">8</td><td class="n">8</td><td class="n">—</td><td class="n">—</td><td class="n">no number</td></tr><tr><th scope="row">Company H</th><td class="n">210</td><td class="n">200</td><td class="n">151</td><td class="n">151</td><td class="n">1.36×</td></tr><tr><th scope="row">Company I</th><td class="n">1,000</td><td class="n">1,200</td><td class="n">901</td><td class="n">900</td><td class="n">1.22×</td></tr><tr><th scope="row">Company J</th><td class="n">240</td><td class="n">245</td><td class="n">501</td><td class="n">501</td><td class="n">0.48×</td></tr></tbody></table></div>
+        <tbody><tr><th scope="row">Company A</th><td class="n">22 <span class="sub in">L</span></td><td class="n">20 <span class="sub in">L</span></td><td class="n">22 <span class="sub in">M</span></td><td class="n">23 <span class="sub in">M</span></td><td class="n">0.93×</td></tr><tr><th scope="row">Company B</th><td class="n">650 <span class="sub in">L</span></td><td class="n">250 <span class="sub in">L</span></td><td class="n">329 <span class="sub in">L</span></td><td class="n">501 <span class="sub in">L</span></td><td class="n">1.08×</td></tr><tr><th scope="row">Company C</th><td class="n">800 <span class="sub in">M</span></td><td class="n">800 <span class="sub in">M</span></td><td class="n">501 <span class="sub in">M</span></td><td class="n">446 <span class="sub in">M</span></td><td class="n">1.69×</td></tr><tr><th scope="row">Company D</th><td class="n">5,000 <span class="sub in">L</span></td><td class="n">5,000 <span class="sub in">L</span></td><td class="n">1,001 <span class="sub in">L</span></td><td class="n">1,001 <span class="sub in">L</span></td><td class="n">5.00×</td></tr><tr><th scope="row">Company E</th><td class="n">500 <span class="sub in">L</span></td><td class="n">500 <span class="sub in">L</span></td><td class="n">800 <span class="sub in">M</span></td><td class="n">800 <span class="sub in">M</span></td><td class="n">0.62×</td></tr><tr><th scope="row">Company F</th><td class="n">640 <span class="sub in">M</span></td><td class="n">640 <span class="sub in">M</span></td><td class="n">640 <span class="sub in">L</span></td><td class="n">501 <span class="sub in">M</span></td><td class="n">1.12×</td></tr><tr><th scope="row">Company G</th><td class="n">8 <span class="sub in">L</span></td><td class="n">8 <span class="sub in">L</span></td><td class="n">—</td><td class="n">—</td><td class="n">no number</td></tr><tr><th scope="row">Company H</th><td class="n">210 <span class="sub in">L</span></td><td class="n">200 <span class="sub in">L</span></td><td class="n">151 <span class="sub in">L</span></td><td class="n">151 <span class="sub in">M</span></td><td class="n">1.36×</td></tr><tr><th scope="row">Company I</th><td class="n">1,000 <span class="sub in">M</span></td><td class="n">1,200 <span class="sub in">M</span></td><td class="n">901 <span class="sub in">M</span></td><td class="n">900 <span class="sub in">M</span></td><td class="n">1.22×</td></tr><tr><th scope="row">Company J</th><td class="n">240 <span class="sub in">L</span></td><td class="n">245 <span class="sub in">L</span></td><td class="n">501 <span class="sub in">L</span></td><td class="n">501 <span class="sub in">L</span></td><td class="n">0.48×</td></tr></tbody></table></div>
       <ul>
-        <li>Each tool mostly repeats itself between runs. The largest split is Company B: 650 vs 250 in the app, 329 vs 501 in Luper.</li>
-        <li>The tools disagree with each other: median gap 1.36× in either direction, up to 5× (Company D). Which is closer cannot be known without a reference.</li>
-        <li>Luper tends to return the lower bound of aggregator ranges (151, 501, 901, 1,001).</li>
+        <li>Repeatability: the app gave the same number in both runs for 5 of 10 companies, Luper for 4 of 9. The largest split is Company B: 650 vs 250 in the app, 329 vs 501 in Luper.</li>
+        <li>Agreement between tools: median gap 1.36× in either direction, up to 5× (Company D). The app was higher for 6 of 9.</li>
+        <li>Confidence: the app graded 14 of 20 runs low; Luper graded 8 of 18 low and the rest medium, for the same companies. Luper is more confident where data is thin.</li>
+        <li>Luper tends to return the lower bound of aggregator size bands (151, 501, 901, 1,001), which the prompt's "use the lower value" rule encourages.</li>
         <li>For Company G, Luper gave no final number in either run, although the prompt requires one.</li>
+        <li>Time per company: app 39–78 s; Luper 12–30 s.</li>
       </ul></div>
     <div><h3>Conclusion</h3>
       <ul>
-        <li>Where public data exists, Luper's accuracy is close to the app's (median error 10% vs 7%) and it needs no manual work. For 140 companies, about 16 minutes in Luper against about 2 hours of response time in the app, plus pasting.</li>
-        <li>Use Sonnet; Opus adds time without accuracy.</li>
-        <li>Rows with low confidence, no final number or high stakes: repeat them in the app, which can open pages.</li>
+        <li>Where public data exists, Luper's accuracy is close to the app's (median error 10% vs 7%, all rows within 25% with Sonnet) and needs no manual work.</li>
+        <li>Use Sonnet at medium effort. Opus at high effort took three times as long and was not more accurate.</li>
+        <li>Luper's confidence grade is not a reliable filter. Recheck in the app rows that matter, rows with no final number, and rows whose number is a round band boundary (51, 101, 201, 501, 1,001…).</li>
       </ul></div>
     <div><h3>Not tested</h3>
       <ul>
         <li>The web version with an API key (Anthropic, OpenAI, Gemini). Its search tools differ from the claude.ai version's, so results can differ.</li>
         <li>Other analyses (revenue, IT spending). The same method applies wherever a public reference exists, such as CVM DFP revenue.</li>
-        <li>Ten companies per group is a small sample: a difference of one company is 10 percentage points.</li>
+        <li>Ten companies per group is a small sample: one company is 10 percentage points.</li>
       </ul></div>
   </div>
   <div class="dlg-foot"><button id="testsClose" class="primary" type="button">Close</button></div>
@@ -313,7 +359,7 @@ Cacau Show</textarea>
 <script src="vendor/purify.min.js"></script>
 <script>
 (function(){
-  var VERSION = '2.3.1';
+  var VERSION = '2.3.3';
   var $ = function(id){ return document.getElementById(id); };
   $('ver').textContent = VERSION;
   var running = false, halted = false;
@@ -450,8 +496,8 @@ Cacau Show</textarea>
     efforts: ['low', 'medium', 'high'],
     web: false,
     fixed: [
-      { id: 'claude-opus-5-5', name: 'Claude Opus 5.5', tier: 'complex' },
       { id: 'claude-sonnet-5-5', name: 'Claude Sonnet 5.5', tier: 'default' },
+      { id: 'claude-opus-5-5', name: 'Claude Opus 5.5', tier: 'complex' },
       { id: 'claude-haiku-5-5', name: 'Claude Haiku 5.5', tier: 'quick' }
     ],
     list: async function(){ return this.fixed; },
@@ -572,13 +618,13 @@ Cacau Show</textarea>
     sel.textContent = '';
     if (sample) sel.appendChild(new Option(CLAUDEAI.name, 'claudeai'));
     Object.keys(PROVIDERS).forEach(function(id){ sel.appendChild(new Option(PROVIDERS[id].name, id)); });
-    var saved = store('lu:provider');
+    var saved = store('lu:prov');
     if (saved && Array.prototype.some.call(sel.options, function(o){ return o.value === saved; })) sel.value = saved;
+    else sel.value = sample ? 'claudeai' : 'anthropic';
     onProvider();
   }
   function onProvider(){
     var p = prov(), id = pid();
-    store('lu:provider', id);
     $('keyWrap').hidden = $('rememberWrap').hidden = !!p.noKey;
     $('key').placeholder = p.keyPlaceholder || '';
     if (!p.noKey){
@@ -590,7 +636,7 @@ Cacau Show</textarea>
     $('effortWrap').hidden = !p.efforts.length;
     var ef = $('effort'); ef.textContent = '';
     p.efforts.forEach(function(e){ ef.appendChild(new Option(e, e)); });
-    ef.appendChild(new Option('not sent', 'none'));
+    ef.appendChild(new Option('default', 'none'));
     var se = store('lu:effort:' + id);
     ef.value = se && (se === 'none' || p.efforts.indexOf(se) >= 0) ? se : 'medium';
     $('webWrap').hidden = !p.web;
@@ -600,6 +646,10 @@ Cacau Show</textarea>
     var id = pid(), list = models[id] || [], sel = $('model');
     sel.textContent = '';
     list.forEach(function(m){ sel.appendChild(new Option(m.name, m.id)); });
+    if (!list.length){
+      var ph = new Option(!prov().noKey && !keys[id] ? 'Enter API key' : 'No models', '');
+      ph.disabled = true; sel.appendChild(ph); sel.value = '';
+    }
     var saved = store('lu:model:' + id);
     if (saved && list.some(function(m){ return m.id === saved; })) sel.value = saved;
     $('modelMeta').textContent = list.length ? list.length + ' models' : '';
@@ -632,7 +682,7 @@ Cacau Show</textarea>
     store('lu:key:' + id, $('remember').checked && k ? k : null);
     loadModels();
   }
-  $('provider').addEventListener('change', onProvider);
+  $('provider').addEventListener('change', function(){ store('lu:prov', pid()); onProvider(); });
   $('key').addEventListener('change', saveKey);
   $('key').addEventListener('keydown', function(e){ if (e.key === 'Enter') saveKey(); });
   $('remember').addEventListener('change', function(){
