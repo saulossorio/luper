@@ -570,12 +570,12 @@ WEG</textarea>
 <script src="vendor/purify.min.js"></script>
 <script>
 (function(){
-  var VERSION = '2.9.0';
+  var VERSION = '2.9.1';
   var ARTIFACT_URL = 'https://claude.ai/artifact/6CdEp8Fs8bYxJ44ityHfzN';
   var $ = function(id){ return document.getElementById(id); };
   $('ver').textContent = VERSION;
   var running = false, halted = false;
-  var rows = [], live = new Set(), openRow = null, finishing = false, mode = 'ready';
+  var rows = [], live = new Set(), openRow = null, finishing = false, mode = 'ready', userStopped = false;
   var keys = {}, models = {}, sample = null;
   var STOPPED = 'Stopped.';
   var MAX_TOKENS = 16000;
@@ -1049,7 +1049,7 @@ WEG</textarea>
       conc: Math.max(1, Math.min(5, parseInt($('conc').value, 10) || 1))
     };
     setMode('ready', true);
-    running = true; halted = false;
+    running = true; halted = false; userStopped = false;
     setStatus('');
     targets.forEach(function(r){ r.err = ''; setAns(r, ''); setRow(r, 'pending', 'queued'); });
     refresh();
@@ -1070,7 +1070,8 @@ WEG</textarea>
       setStatus(''); finishing = true; refresh();
       setTimeout(function(){ if (finishing && !running) setMode(left ? 'failed' : 'done'); else { finishing = false; refresh(); } }, 420);
     } else {
-      if (!halted || $('status').textContent === STOPPED) setStatus(STOPPED);
+      // No "Stopped." line: Continue and the "left" count already say it, and the extra line would push the bar off centre.
+      if (!halted || userStopped) setStatus('');
       // Stopped (or halted by a usage limit): Run becomes Continue for the rows that did not finish.
       setMode(left ? 'stopped' : 'ready');
     }
@@ -1196,7 +1197,7 @@ WEG</textarea>
       var l = $('lista'); l.focus(); l.setSelectionRange(l.value.length, l.value.length);
       return;
     }
-    halted = true; setStatus(STOPPED); live.forEach(function(c){ c.abort(); });
+    halted = true; userStopped = true; live.forEach(function(c){ c.abort(); });
   });
   $('copyAll').addEventListener('click', function(){ copyText(toTSV(), $('copyAll')); });
   var downloads = null;
