@@ -161,6 +161,7 @@ dialog::backdrop{background:rgba(6,12,18,.55)}
 .ic::before{content:"";display:inline-block;flex:none;width:1.15em;height:1.15em;background:currentColor;-webkit-mask:var(--ic) center/contain no-repeat;mask:var(--ic) center/contain no-repeat;vertical-align:-.2em}
 button.ic,a.ic{display:inline-flex;align-items:center;gap:6px}
 .ic-only{padding-left:8px!important;padding-right:8px!important}
+.i-clear{--ic:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cg%20stroke%3D%22black%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%20fill%3D%22none%22%3E%3Cpath%20d%3D%22M4%207h16%22%2F%3E%3Cpath%20d%3D%22M10%2011v6M14%2011v6%22%2F%3E%3Cpath%20d%3D%22M6%207l1%2012a2%202%200%200%200%202%202h6a2%202%200%200%200%202-2l1-12%22%2F%3E%3Cpath%20d%3D%22M9%207V4h6v3%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E")}
 .i-play{--ic:var(--ic-play)}
 .i-stop{--ic:var(--ic-stop)}
 .i-retry{--ic:var(--ic-retry)}
@@ -253,7 +254,7 @@ button.quiet:hover{color:var(--ink);text-decoration:underline}
 <div class="wrap">
 <header>
   <h1><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><g fill="none" stroke-width="4.6"><circle cx="11" cy="16" r="6.4" stroke="color-mix(in srgb, currentColor 55%, var(--bg))"/><circle cx="21" cy="16" r="6.4" stroke="currentColor"/></g></svg>Luper <a id="ver" href="https://claude.ai/artifact/6CdEp8Fs8bYxJ44ityHfzN" target="_blank" rel="noopener noreferrer"></a></h1>
-  <div class="head-btns"><button id="themeBtn" class="menu ic i-moon" type="button">Dark mode</button><button id="helpBtn" class="menu ic i-help" type="button">Help</button></div>
+  <div class="head-btns"><button id="clearBtn" class="menu ic i-clear" type="button">Clear</button><button id="themeBtn" class="menu ic i-moon" type="button">Dark mode</button><button id="helpBtn" class="menu ic i-help" type="button">Help</button></div>
 </header>
 
 <div class="layout">
@@ -358,6 +359,8 @@ Cacau Show</textarea>
       </ul></div>
     <div><h3>Results</h3>
       <p>One row per line, with an icon for its state (queued, running, done, error, stopped). A row opens the full output; its sources and the prompt sent are folded below it. After Run, the prompt and list fold into one line; Edit opens them again. In the result window, Previous and Next (or the left and right arrow keys) move between rows. Copy table gives tab-separated text for spreadsheets; Download CSV and Download Excel save a file (Excel cells hold at most 32,767 characters; longer outputs are cut there). Retry failed sends only the rows that failed or did not run.</p></div>
+    <div><h3>Clear</h3>
+      <p>Clear, at the top, erases everything Luper saved in this browser (API keys, prompt, list, settings, theme) and reloads with the defaults. It asks for a second click first.</p></div>
     <div><h3>Errors</h3>
       <p>A rejected key, a usage limit or an unavailable model stops the run. No other model is used in place of the selected one.</p></div>
     <div><h3>Accuracy</h3>
@@ -494,7 +497,7 @@ Cacau Show</textarea>
 <script src="vendor/purify.min.js"></script>
 <script>
 (function(){
-  var VERSION = '2.4.6';
+  var VERSION = '2.5.0';
   var ARTIFACT_URL = 'https://claude.ai/artifact/6CdEp8Fs8bYxJ44ityHfzN';
   var $ = function(id){ return document.getElementById(id); };
   $('ver').textContent = VERSION;
@@ -1153,6 +1156,24 @@ Cacau Show</textarea>
   btn.addEventListener('click', function(){ var v = cur() === 'dark' ? 'light' : 'dark'; root.dataset.theme = v; put(v); paint(); });
   if (mq && mq.addEventListener) mq.addEventListener('change', paint);
   paint();
+})();
+</script>
+<script>
+// Clear: second click within 4 s erases everything Luper saved in this browser (keys, prompt, list, settings, theme) and reloads with defaults.
+(function(){
+  var btn = document.getElementById('clearBtn'), armed = null;
+  btn.addEventListener('click', function(){
+    if (!armed){
+      btn.textContent = 'Click again to clear all';
+      armed = setTimeout(function(){ armed = null; btn.textContent = 'Clear'; }, 4000);
+      return;
+    }
+    clearTimeout(armed);
+    try {
+      for (var i = localStorage.length - 1; i >= 0; i--){ var k = localStorage.key(i); if (k && k.indexOf('lu:') === 0) localStorage.removeItem(k); }
+    } catch (e) {}
+    location.reload();
+  });
 })();
 </script>
 </body>
